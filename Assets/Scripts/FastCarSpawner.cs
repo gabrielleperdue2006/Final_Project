@@ -8,6 +8,8 @@ public sealed class FastCarSpawner : MonoBehaviour
 {
     [SerializeField] private GameObject fastCarPrefab;
     [SerializeField] private float startingX = -12f;
+    [Tooltip("Y position used for every spawned fast car.")]
+    public float spawnY = -1.5f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
     [SerializeField, Range(0f, 1f)] private float twoCarChance = 0.35f;
@@ -34,7 +36,7 @@ public sealed class FastCarSpawner : MonoBehaviour
     {
         Vector3 prefabPosition = fastCarPrefab.transform.position;
         Vector3 spawnPosition =
-            new Vector3(startingX, prefabPosition.y, prefabPosition.z);
+            new Vector3(startingX, spawnY, prefabPosition.z);
 
         Instantiate(fastCarPrefab, spawnPosition, fastCarPrefab.transform.rotation);
     }
