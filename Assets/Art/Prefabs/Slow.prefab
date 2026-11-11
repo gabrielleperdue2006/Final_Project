@@ -105,6 +105,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoopingCar
   carSpeed: -2.5
+  affectedByPlayerSpeed: 1
   loopMovement: 0
   offscreenPadding: 0.1
   targetCamera: {fileID: 0}

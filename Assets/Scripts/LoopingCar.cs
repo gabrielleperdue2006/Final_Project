@@ -9,6 +9,9 @@ public sealed class LoopingCar : MonoBehaviour
     [Tooltip("Horizontal movement speed in world units per second. Use a negative value to move left.")]
     public float carSpeed = 5f;
 
+    [Tooltip("Increase this car's movement while the player is speeding up.")]
+    [SerializeField] private bool affectedByPlayerSpeed;
+
     [Tooltip("When disabled, the car is removed after reaching the opposite endpoint.")]
     public bool loopMovement = true;
 
@@ -21,12 +24,18 @@ public sealed class LoopingCar : MonoBehaviour
     private Renderer leftmostRenderer;
     private Renderer rightmostRenderer;
     private float repeatedSpriteSpacing;
+    private PlayerLaneController player;
 
     private void Awake()
     {
         if (targetCamera == null)
         {
             targetCamera = Camera.main;
+        }
+
+        if (affectedByPlayerSpeed)
+        {
+            player = FindFirstObjectByType<PlayerLaneController>();
         }
 
         CacheRepeatedSprites();
@@ -39,12 +48,24 @@ public sealed class LoopingCar : MonoBehaviour
             targetCamera = Camera.main;
         }
 
+        if (affectedByPlayerSpeed && player == null)
+        {
+            player = FindFirstObjectByType<PlayerLaneController>();
+        }
+
         if (targetCamera == null || Mathf.Approximately(carSpeed, 0f))
         {
             return;
         }
 
-        transform.Translate(carSpeed * Time.deltaTime, 0f, 0f, Space.World);
+        float speedMultiplier =
+            affectedByPlayerSpeed && player != null ? player.SpeedMultiplier : 1f;
+
+        transform.Translate(
+            carSpeed * speedMultiplier * Time.deltaTime,
+            0f,
+            0f,
+            Space.World);
 
         if (useFixedLoopPoints)
         {

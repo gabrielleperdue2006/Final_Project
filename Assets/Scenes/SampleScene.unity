@@ -1962,10 +1962,11 @@ MonoBehaviour:
   fastCarPrefab: {fileID: 3114364139509586936, guid: db1b1a7fc17994852821f437467fa5a4, type: 3}
   startingX: -12
   spawnY: -1.5
+  minimumCarsInScene: 1
+  maximumCarsInScene: 3
+  minimumCarSpacing: 8
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
-  twoCarChance: 0.35
-  backToBackDelay: 0.65
 --- !u!1 &1909475400
 GameObject:
   m_ObjectHideFlags: 0
@@ -2013,10 +2014,11 @@ MonoBehaviour:
   slowCarPrefab: {fileID: 3114364139509586936, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
   startingX: 12
   spawnY: -4
+  minimumCarsInScene: 1
+  maximumCarsInScene: 3
+  minimumCarSpacing: 8
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
-  twoCarChance: 0.35
-  backToBackDelay: 1.75
 --- !u!1 &2090514980
 GameObject:
   m_ObjectHideFlags: 0
