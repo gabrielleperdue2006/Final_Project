@@ -1,0 +1,186 @@
+using UnityEngine;
+
+/// <summary>
+/// Moves a car horizontally and wraps it to the opposite side of the camera.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class LoopingCar : MonoBehaviour
+{
+    [Tooltip("Horizontal movement speed in world units per second. Use a negative value to move left.")]
+    public float carSpeed = 5f;
+
+    [Tooltip("When disabled, the car is removed after reaching the opposite endpoint.")]
+    public bool loopMovement = true;
+
+    [SerializeField, Min(0f)] private float offscreenPadding = 0.1f;
+    [SerializeField] private Camera targetCamera;
+    [SerializeField] private bool useFixedLoopPoints;
+    [SerializeField] private float leftLoopX = -12f;
+    [SerializeField] private float rightLoopX = 12f;
+
+    private Renderer leftmostRenderer;
+    private Renderer rightmostRenderer;
+    private float repeatedSpriteSpacing;
+
+    private void Awake()
+    {
+        if (targetCamera == null)
+        {
+            targetCamera = Camera.main;
+        }
+
+        CacheRepeatedSprites();
+    }
+
+    private void Update()
+    {
+        if (targetCamera == null)
+        {
+            targetCamera = Camera.main;
+        }
+
+        if (targetCamera == null || Mathf.Approximately(carSpeed, 0f))
+        {
+            return;
+        }
+
+        transform.Translate(carSpeed * Time.deltaTime, 0f, 0f, Space.World);
+
+        if (useFixedLoopPoints)
+        {
+            WrapAtFixedPoints();
+            return;
+        }
+
+        WrapAtScreenEdge();
+    }
+
+    private void WrapAtFixedPoints()
+    {
+        float loopWidth = rightLoopX - leftLoopX;
+
+        if (loopWidth <= 0f)
+        {
+            return;
+        }
+
+        Vector3 position = transform.position;
+
+        if (carSpeed < 0f && position.x <= leftLoopX)
+        {
+            if (!loopMovement)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            position.x += loopWidth;
+        }
+        else if (carSpeed > 0f && position.x >= rightLoopX)
+        {
+            if (!loopMovement)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            position.x -= loopWidth;
+        }
+
+        transform.position = position;
+    }
+
+    private void WrapAtScreenEdge()
+    {
+        float screenLeft = GetScreenEdgeX(0f);
+        float screenRight = GetScreenEdgeX(1f);
+
+        // Fast contains two matching car sprites. Moving the prefab by the
+        // distance between them swaps the copies without a visible jump.
+        if (repeatedSpriteSpacing > 0f)
+        {
+            if (carSpeed > 0f &&
+                leftmostRenderer.bounds.min.x > screenRight + offscreenPadding)
+            {
+                transform.Translate(-repeatedSpriteSpacing, 0f, 0f, Space.World);
+            }
+            else if (carSpeed < 0f &&
+                     rightmostRenderer.bounds.max.x < screenLeft - offscreenPadding)
+            {
+                transform.Translate(repeatedSpriteSpacing, 0f, 0f, Space.World);
+            }
+
+            return;
+        }
+
+        Bounds bounds = GetWorldBounds();
+
+        if (carSpeed > 0f && bounds.min.x > screenRight + offscreenPadding)
+        {
+            float shift = (screenLeft - offscreenPadding) - bounds.max.x;
+            transform.Translate(shift, 0f, 0f, Space.World);
+        }
+        else if (carSpeed < 0f && bounds.max.x < screenLeft - offscreenPadding)
+        {
+            float shift = (screenRight + offscreenPadding) - bounds.min.x;
+            transform.Translate(shift, 0f, 0f, Space.World);
+        }
+    }
+
+    private float GetScreenEdgeX(float viewportX)
+    {
+        float distanceFromCamera =
+            Mathf.Abs(transform.position.z - targetCamera.transform.position.z);
+
+        return targetCamera.ViewportToWorldPoint(
+            new Vector3(viewportX, 0.5f, distanceFromCamera)).x;
+    }
+
+    private Bounds GetWorldBounds()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
+
+        if (renderers.Length == 0)
+        {
+            return new Bounds(transform.position, Vector3.zero);
+        }
+
+        Bounds bounds = renderers[0].bounds;
+
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            bounds.Encapsulate(renderers[i].bounds);
+        }
+
+        return bounds;
+    }
+
+    private void CacheRepeatedSprites()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
+
+        if (renderers.Length < 2)
+        {
+            return;
+        }
+
+        leftmostRenderer = renderers[0];
+        rightmostRenderer = renderers[0];
+
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            if (renderers[i].bounds.center.x < leftmostRenderer.bounds.center.x)
+            {
+                leftmostRenderer = renderers[i];
+            }
+
+            if (renderers[i].bounds.center.x > rightmostRenderer.bounds.center.x)
+            {
+                rightmostRenderer = renderers[i];
+            }
+        }
+
+        repeatedSpriteSpacing =
+            rightmostRenderer.bounds.center.x - leftmostRenderer.bounds.center.x;
+    }
+}
