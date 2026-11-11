@@ -12,6 +12,7 @@ public sealed class BuildingLoopScroller : MonoBehaviour
     [SerializeField, Min(0f)] private float buildingGap = 0f;
     [SerializeField, Min(0f)] private float offscreenPadding = 0.1f;
     [SerializeField] private Camera targetCamera;
+    [SerializeField] private PlayerLaneController player;
 
     private readonly List<Transform> buildings = new List<Transform>();
 
@@ -34,6 +35,11 @@ public sealed class BuildingLoopScroller : MonoBehaviour
             targetCamera = Camera.main;
         }
 
+        if (player == null)
+        {
+            player = FindFirstObjectByType<PlayerLaneController>();
+        }
+
         RefreshBuildings();
     }
 
@@ -49,12 +55,18 @@ public sealed class BuildingLoopScroller : MonoBehaviour
             targetCamera = Camera.main;
         }
 
+        if (player == null)
+        {
+            player = FindFirstObjectByType<PlayerLaneController>();
+        }
+
         if (targetCamera == null || buildings.Count == 0)
         {
             return;
         }
 
-        float movement = scrollSpeed * Time.deltaTime;
+        float speedMultiplier = player != null ? player.SpeedMultiplier : 1f;
+        float movement = scrollSpeed * speedMultiplier * Time.deltaTime;
 
         for (int i = 0; i < buildings.Count; i++)
         {

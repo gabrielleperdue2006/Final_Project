@@ -1,15 +1,20 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 /// <summary>
-/// Moves the player horizontally while allowing lane changes with the
-/// Up Arrow and Down Arrow keys.
+/// Keeps the player at a fixed horizontal position, allows lane changes, and
+/// controls the driving speed with the Space key.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class PlayerLaneController : MonoBehaviour
 {
-    [Tooltip("Automatic horizontal movement speed.")]
-    public float horizontalSpeed = 3f;
+    [FormerlySerializedAs("horizontalSpeed")]
+    [Tooltip("Driving speed used while Space is not held.")]
+    [Min(0f)] public float defaultSpeed = 3f;
+
+    [Tooltip("Driving speed used while Space is held.")]
+    [Min(0f)] public float boostedSpeed = 6f;
 
     [Tooltip("How quickly the player moves between lanes.")]
     public float laneChangeSpeed = 8f;
@@ -18,6 +23,12 @@ public sealed class PlayerLaneController : MonoBehaviour
     public float[] laneYPositions = { -4f, -1.5f };
 
     private int currentLane;
+    private float fixedX;
+
+    public float CurrentSpeed { get; private set; }
+
+    public float SpeedMultiplier =>
+        defaultSpeed > 0f ? CurrentSpeed / defaultSpeed : 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AttachToPlayer()
@@ -37,12 +48,15 @@ public sealed class PlayerLaneController : MonoBehaviour
 
     private void Awake()
     {
+        fixedX = transform.position.x;
         currentLane = FindClosestLane(transform.position.y);
+        CurrentSpeed = defaultSpeed;
     }
 
     private void Update()
     {
         ReadLaneInput();
+        ReadSpeedInput();
         MovePlayer();
     }
 
@@ -65,10 +79,18 @@ public sealed class PlayerLaneController : MonoBehaviour
         }
     }
 
+    private void ReadSpeedInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        CurrentSpeed = keyboard != null && keyboard.spaceKey.isPressed
+            ? boostedSpeed
+            : defaultSpeed;
+    }
+
     private void MovePlayer()
     {
         Vector3 position = transform.position;
-        position.x += horizontalSpeed * Time.deltaTime;
+        position.x = fixedX;
 
         if (laneYPositions != null && laneYPositions.Length > 0)
         {
