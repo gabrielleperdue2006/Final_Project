@@ -1845,7 +1845,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1436506347465181631, guid: db1b1a7fc17994852821f437467fa5a4, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.52
+      value: -1.5
       objectReference: {fileID: 0}
     - target: {fileID: 1436506347465181631, guid: db1b1a7fc17994852821f437467fa5a4, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1895,7 +1895,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1436506347465181631, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.52
+      value: -4
       objectReference: {fileID: 0}
     - target: {fileID: 1436506347465181631, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1957,6 +1957,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FastCarSpawner
   fastCarPrefab: {fileID: 3114364139509586936, guid: db1b1a7fc17994852821f437467fa5a4, type: 3}
   startingX: -12
+  spawnY: -1.5
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
   twoCarChance: 0.35
@@ -2007,6 +2008,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlowCarSpawner
   slowCarPrefab: {fileID: 3114364139509586936, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
   startingX: 12
+  spawnY: -4
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
   twoCarChance: 0.35
