@@ -8,8 +8,14 @@ public sealed class FollowerCarController : MonoBehaviour
 {
     [SerializeField] private PlayerLaneController player;
 
-    [Tooltip("Horizontal distance maintained behind the player.")]
-    [Min(0f)] public float followDistance = 4.3f;
+    [Tooltip("Closest distance used while the player is slowing down.")]
+    [Min(0f)] public float minimumFollowDistance = 3.8f;
+
+    [Tooltip("Furthest distance used while the player is boosting.")]
+    [Min(0f)] public float maximumFollowDistance = 7f;
+
+    [Tooltip("How steadily the follower gains or loses distance.")]
+    [Min(0f)] public float distanceChangeSpeed = 2.5f;
 
     [Tooltip("How quickly the follower reaches its position behind the player.")]
     [Min(0f)] public float followSpeed = 8f;
@@ -28,6 +34,8 @@ public sealed class FollowerCarController : MonoBehaviour
 
     private int targetLane;
     private float nextDecisionTime;
+    private float currentFollowDistance;
+    private bool followDistanceInitialized;
 
     private void Awake()
     {
@@ -51,10 +59,23 @@ public sealed class FollowerCarController : MonoBehaviour
             return;
         }
 
+        float desiredFollowDistance = GetDesiredFollowDistance();
+
+        if (!followDistanceInitialized)
+        {
+            currentFollowDistance = desiredFollowDistance;
+            followDistanceInitialized = true;
+        }
+
+        currentFollowDistance = Mathf.MoveTowards(
+            currentFollowDistance,
+            desiredFollowDistance,
+            distanceChangeSpeed * Time.deltaTime);
+
         UpdateLaneDecision();
 
         Vector3 targetPosition = new Vector3(
-            player.transform.position.x - followDistance,
+            player.transform.position.x - currentFollowDistance,
             player.laneYPositions[targetLane],
             transform.position.z);
 
@@ -68,6 +89,19 @@ public sealed class FollowerCarController : MonoBehaviour
             targetPosition.y,
             laneChangeSpeed * Time.deltaTime);
         transform.position = position;
+    }
+
+    private float GetDesiredFollowDistance()
+    {
+        float speedAmount = Mathf.InverseLerp(
+            player.slowedSpeed,
+            player.boostedSpeed,
+            player.CurrentSpeed);
+
+        return Mathf.Lerp(
+            minimumFollowDistance,
+            Mathf.Max(minimumFollowDistance, maximumFollowDistance),
+            speedAmount);
     }
 
     private void UpdateLaneDecision()
