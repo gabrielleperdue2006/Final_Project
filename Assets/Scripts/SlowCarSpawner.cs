@@ -19,13 +19,27 @@ public sealed class SlowCarSpawner : MonoBehaviour
     [SerializeField, Min(0f)] private float minimumCarSpacing = 8f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
+    [Header("Warning")]
+    [Tooltip("Icon shown before a slow car enters the screen.")]
+    [SerializeField] private SpriteRenderer warningIcon;
+    [Tooltip("How many seconds before the slow car spawns the warning appears.")]
+    [Min(0f)] public float warningTime = 1f;
 
     private IEnumerator Start()
     {
+        SetWarningVisible(false);
+
         while (slowCarPrefab != null)
         {
-            float delay = Random.Range(minimumSpawnDelay, maximumSpawnDelay);
-            yield return new WaitForSeconds(delay);
+            float delay = Mathf.Max(
+                Random.Range(minimumSpawnDelay, maximumSpawnDelay),
+                warningTime);
+            float timeBeforeWarning = delay - warningTime;
+
+            if (timeBeforeWarning > 0f)
+            {
+                yield return new WaitForSeconds(timeBeforeWarning);
+            }
 
             int currentCarCount = CountCarsInLane();
             int targetCarCount = Random.Range(
@@ -34,8 +48,52 @@ public sealed class SlowCarSpawner : MonoBehaviour
 
             if (currentCarCount < targetCarCount && HasEnoughSpawnSpace())
             {
-                SpawnCar();
+                SetWarningVisible(true);
+
+                if (warningTime > 0f)
+                {
+                    yield return new WaitForSeconds(warningTime);
+                }
+
+                GameObject spawnedCar = SpawnCar();
+                yield return WaitUntilCarEntersView(spawnedCar);
+                SetWarningVisible(false);
             }
+        }
+    }
+
+    private void OnDisable()
+    {
+        SetWarningVisible(false);
+    }
+
+    private void SetWarningVisible(bool isVisible)
+    {
+        if (warningIcon != null)
+        {
+            warningIcon.enabled = isVisible;
+        }
+    }
+
+    private IEnumerator WaitUntilCarEntersView(GameObject spawnedCar)
+    {
+        Camera targetCamera = Camera.main;
+        Renderer carRenderer =
+            spawnedCar != null ? spawnedCar.GetComponentInChildren<Renderer>() : null;
+
+        while (spawnedCar != null && targetCamera != null && carRenderer != null)
+        {
+            float distanceFromCamera = Mathf.Abs(
+                spawnedCar.transform.position.z - targetCamera.transform.position.z);
+            float screenRight = targetCamera.ViewportToWorldPoint(
+                new Vector3(1f, 0.5f, distanceFromCamera)).x;
+
+            if (carRenderer.bounds.min.x <= screenRight)
+            {
+                yield break;
+            }
+
+            yield return null;
         }
     }
 
@@ -73,18 +131,22 @@ public sealed class SlowCarSpawner : MonoBehaviour
         return true;
     }
 
-    private void SpawnCar()
+    private GameObject SpawnCar()
     {
         Vector3 prefabPosition = slowCarPrefab.transform.position;
         Vector3 spawnPosition =
             new Vector3(startingX, spawnY, prefabPosition.z);
 
-        Instantiate(slowCarPrefab, spawnPosition, slowCarPrefab.transform.rotation);
+        return Instantiate(
+            slowCarPrefab,
+            spawnPosition,
+            slowCarPrefab.transform.rotation);
     }
 
     private void OnValidate()
     {
         maximumCarsInScene = Mathf.Max(maximumCarsInScene, minimumCarsInScene);
         maximumSpawnDelay = Mathf.Max(maximumSpawnDelay, minimumSpawnDelay);
+        warningTime = Mathf.Max(0f, warningTime);
     }
 }
