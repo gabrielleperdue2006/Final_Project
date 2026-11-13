@@ -407,6 +407,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerLaneController
   defaultSpeed: 3
   boostedSpeed: 15
+  slowedSpeed: 1.5
   laneChangeSpeed: 8
   laneYPositions:
   - -4

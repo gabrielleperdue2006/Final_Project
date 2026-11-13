@@ -4,17 +4,20 @@ using UnityEngine.Serialization;
 
 /// <summary>
 /// Keeps the player at a fixed horizontal position, allows lane changes, and
-/// controls the driving speed with the Space key.
+/// controls driving speed with the left and right arrow keys.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class PlayerLaneController : MonoBehaviour
 {
     [FormerlySerializedAs("horizontalSpeed")]
-    [Tooltip("Driving speed used while Space is not held.")]
+    [Tooltip("Driving speed used while neither speed arrow is held.")]
     [Min(0f)] public float defaultSpeed = 3f;
 
-    [Tooltip("Driving speed used while Space is held.")]
+    [Tooltip("Driving speed used while the Right Arrow is held.")]
     [Min(0f)] public float boostedSpeed = 6f;
+
+    [Tooltip("Driving speed used while the Left Arrow is held.")]
+    [Min(0f)] public float slowedSpeed = 1.5f;
 
     [Tooltip("How quickly the player moves between lanes.")]
     public float laneChangeSpeed = 8f;
@@ -82,9 +85,23 @@ public sealed class PlayerLaneController : MonoBehaviour
     private void ReadSpeedInput()
     {
         Keyboard keyboard = Keyboard.current;
-        CurrentSpeed = keyboard != null && keyboard.spaceKey.isPressed
-            ? boostedSpeed
-            : defaultSpeed;
+
+        if (keyboard == null)
+        {
+            CurrentSpeed = defaultSpeed;
+        }
+        else if (keyboard.rightArrowKey.isPressed)
+        {
+            CurrentSpeed = boostedSpeed;
+        }
+        else if (keyboard.leftArrowKey.isPressed)
+        {
+            CurrentSpeed = slowedSpeed;
+        }
+        else
+        {
+            CurrentSpeed = defaultSpeed;
+        }
     }
 
     private void MovePlayer()
