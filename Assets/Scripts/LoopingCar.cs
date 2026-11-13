@@ -28,6 +28,8 @@ public sealed class LoopingCar : MonoBehaviour
 
     private void Awake()
     {
+        ConfigureCollision();
+
         if (targetCamera == null)
         {
             targetCamera = Camera.main;
@@ -39,6 +41,26 @@ public sealed class LoopingCar : MonoBehaviour
         }
 
         CacheRepeatedSprites();
+    }
+
+    private void ConfigureCollision()
+    {
+        BoxCollider2D collisionBox = GetComponent<BoxCollider2D>();
+
+        if (collisionBox == null)
+        {
+            collisionBox = gameObject.AddComponent<BoxCollider2D>();
+        }
+
+        SpriteRenderer carSprite = GetComponent<SpriteRenderer>();
+
+        if (carSprite != null && carSprite.sprite != null)
+        {
+            collisionBox.size = carSprite.sprite.bounds.size;
+            collisionBox.offset = carSprite.sprite.bounds.center;
+        }
+
+        collisionBox.isTrigger = true;
     }
 
     private void Update()

@@ -64,6 +64,7 @@ public sealed class SlowCarSpawner : MonoBehaviour
 
     private void OnDisable()
     {
+        StopAllCoroutines();
         SetWarningVisible(false);
     }
 

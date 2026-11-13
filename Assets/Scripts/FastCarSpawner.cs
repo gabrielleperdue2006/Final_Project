@@ -63,6 +63,7 @@ public sealed class FastCarSpawner : MonoBehaviour
 
     private void OnDisable()
     {
+        StopAllCoroutines();
         SetWarningVisible(false);
     }
 

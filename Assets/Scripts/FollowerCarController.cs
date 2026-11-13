@@ -1,0 +1,169 @@
+using UnityEngine;
+
+/// <summary>
+/// Follows behind the player and changes lanes to avoid nearby traffic.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class FollowerCarController : MonoBehaviour
+{
+    [SerializeField] private PlayerLaneController player;
+
+    [Tooltip("Horizontal distance maintained behind the player.")]
+    [Min(0f)] public float followDistance = 4.3f;
+
+    [Tooltip("How quickly the follower reaches its position behind the player.")]
+    [Min(0f)] public float followSpeed = 8f;
+
+    [Tooltip("How quickly the follower changes lanes.")]
+    [Min(0f)] public float laneChangeSpeed = 10f;
+
+    [Tooltip("Traffic within this horizontal distance causes an avoidance maneuver.")]
+    [Min(0f)] public float cautionDistance = 7f;
+
+    [Tooltip("How close a traffic car must be to a lane center to occupy that lane.")]
+    [Min(0f)] public float laneDetectionTolerance = 0.8f;
+
+    [Tooltip("Minimum delay between lane decisions.")]
+    [Min(0f)] public float decisionCooldown = 0.4f;
+
+    private int targetLane;
+    private float nextDecisionTime;
+
+    private void Awake()
+    {
+        FindPlayer();
+
+        if (HasLanes())
+        {
+            targetLane = FindClosestLane(transform.position.y);
+        }
+    }
+
+    private void Update()
+    {
+        if (player == null)
+        {
+            FindPlayer();
+        }
+
+        if (player == null || player.MovementLocked || !HasLanes())
+        {
+            return;
+        }
+
+        UpdateLaneDecision();
+
+        Vector3 targetPosition = new Vector3(
+            player.transform.position.x - followDistance,
+            player.laneYPositions[targetLane],
+            transform.position.z);
+
+        Vector3 position = transform.position;
+        position.x = Mathf.MoveTowards(
+            position.x,
+            targetPosition.x,
+            followSpeed * Time.deltaTime);
+        position.y = Mathf.MoveTowards(
+            position.y,
+            targetPosition.y,
+            laneChangeSpeed * Time.deltaTime);
+        transform.position = position;
+    }
+
+    private void UpdateLaneDecision()
+    {
+        if (Time.time < nextDecisionTime)
+        {
+            return;
+        }
+
+        int playerLane = FindClosestLane(player.transform.position.y);
+        float currentLaneClearance = GetLaneClearance(targetLane);
+
+        if (currentLaneClearance < cautionDistance)
+        {
+            targetLane = FindSafestLane();
+            nextDecisionTime = Time.time + decisionCooldown;
+        }
+        else if (targetLane != playerLane &&
+                 GetLaneClearance(playerLane) >= cautionDistance)
+        {
+            targetLane = playerLane;
+            nextDecisionTime = Time.time + decisionCooldown;
+        }
+    }
+
+    private int FindSafestLane()
+    {
+        int safestLane = targetLane;
+        float greatestClearance = GetLaneClearance(targetLane);
+
+        for (int i = 0; i < player.laneYPositions.Length; i++)
+        {
+            float clearance = GetLaneClearance(i);
+
+            if (clearance > greatestClearance)
+            {
+                safestLane = i;
+                greatestClearance = clearance;
+            }
+        }
+
+        return safestLane;
+    }
+
+    private float GetLaneClearance(int laneIndex)
+    {
+        LoopingCar[] traffic =
+            FindObjectsByType<LoopingCar>(FindObjectsSortMode.None);
+        float closestDistance = float.PositiveInfinity;
+        float laneY = player.laneYPositions[laneIndex];
+
+        for (int i = 0; i < traffic.Length; i++)
+        {
+            Vector3 trafficPosition = traffic[i].transform.position;
+
+            if (Mathf.Abs(trafficPosition.y - laneY) <= laneDetectionTolerance)
+            {
+                closestDistance = Mathf.Min(
+                    closestDistance,
+                    Mathf.Abs(trafficPosition.x - transform.position.x));
+            }
+        }
+
+        return closestDistance;
+    }
+
+    private int FindClosestLane(float yPosition)
+    {
+        int closestLane = 0;
+        float closestDistance =
+            Mathf.Abs(yPosition - player.laneYPositions[0]);
+
+        for (int i = 1; i < player.laneYPositions.Length; i++)
+        {
+            float distance = Mathf.Abs(
+                yPosition - player.laneYPositions[i]);
+
+            if (distance < closestDistance)
+            {
+                closestLane = i;
+                closestDistance = distance;
+            }
+        }
+
+        return closestLane;
+    }
+
+    private bool HasLanes()
+    {
+        return player != null &&
+               player.laneYPositions != null &&
+               player.laneYPositions.Length > 0;
+    }
+
+    private void FindPlayer()
+    {
+        player = FindFirstObjectByType<PlayerLaneController>();
+    }
+}
