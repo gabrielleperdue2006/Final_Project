@@ -19,13 +19,27 @@ public sealed class FastCarSpawner : MonoBehaviour
     [SerializeField, Min(0f)] private float minimumCarSpacing = 8f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
+    [Header("Warning")]
+    [Tooltip("Icon shown shortly before a fast car spawns.")]
+    [SerializeField] private SpriteRenderer warningIcon;
+    [Tooltip("How many seconds before the car spawns the warning icon appears.")]
+    [Min(0f)] public float warningTime = 1f;
 
     private IEnumerator Start()
     {
+        SetWarningVisible(false);
+
         while (fastCarPrefab != null)
         {
-            float delay = Random.Range(minimumSpawnDelay, maximumSpawnDelay);
-            yield return new WaitForSeconds(delay);
+            float delay = Mathf.Max(
+                Random.Range(minimumSpawnDelay, maximumSpawnDelay),
+                warningTime);
+            float timeBeforeWarning = delay - warningTime;
+
+            if (timeBeforeWarning > 0f)
+            {
+                yield return new WaitForSeconds(timeBeforeWarning);
+            }
 
             int currentCarCount = CountCarsInLane();
             int targetCarCount = Random.Range(
@@ -34,8 +48,29 @@ public sealed class FastCarSpawner : MonoBehaviour
 
             if (currentCarCount < targetCarCount && HasEnoughSpawnSpace())
             {
+                SetWarningVisible(true);
+
+                if (warningTime > 0f)
+                {
+                    yield return new WaitForSeconds(warningTime);
+                }
+
+                SetWarningVisible(false);
                 SpawnCar();
             }
+        }
+    }
+
+    private void OnDisable()
+    {
+        SetWarningVisible(false);
+    }
+
+    private void SetWarningVisible(bool isVisible)
+    {
+        if (warningIcon != null)
+        {
+            warningIcon.enabled = isVisible;
         }
     }
 
@@ -86,5 +121,6 @@ public sealed class FastCarSpawner : MonoBehaviour
     {
         maximumCarsInScene = Mathf.Max(maximumCarsInScene, minimumCarsInScene);
         maximumSpawnDelay = Mathf.Max(maximumSpawnDelay, minimumSpawnDelay);
+        warningTime = Mathf.Max(0f, warningTime);
     }
 }
