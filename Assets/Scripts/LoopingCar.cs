@@ -47,6 +47,14 @@ public sealed class LoopingCar : MonoBehaviour
 
     private void ConfigureCollision()
     {
+        int trafficLayer = LayerMask.NameToLayer(
+            carSpeed >= 0f ? "FastCars" : "SlowCars");
+
+        if (trafficLayer >= 0)
+        {
+            gameObject.layer = trafficLayer;
+        }
+
         BoxCollider2D collisionBox = GetComponent<BoxCollider2D>();
 
         if (collisionBox == null)

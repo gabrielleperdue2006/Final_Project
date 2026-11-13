@@ -25,6 +25,13 @@ public sealed class PlayerLaneController : MonoBehaviour
     [Tooltip("Lane Y positions, ordered from bottom to top.")]
     public float[] laneYPositions = { -4f, -1.5f };
 
+    [Header("Lane Appearance")]
+    [Tooltip("Player scale in each lane. Bottom slow lane is larger.")]
+    public float[] laneScales = { 1.22f, 1f };
+
+    [Tooltip("How quickly the player changes size between lanes.")]
+    [Min(0f)] public float scaleChangeSpeed = 3f;
+
     [Header("Crash")]
     [Tooltip("Boom sprite shown after the player collides with a traffic car.")]
     [SerializeField] private SpriteRenderer boomEffect;
@@ -32,6 +39,11 @@ public sealed class PlayerLaneController : MonoBehaviour
     private int currentLane;
     private float fixedX;
     private bool movementLocked;
+    private Vector3 baseScale;
+    private int fastCarsLayer;
+    private int slowCarsLayer;
+    private int playerCarLayer;
+    private int collisionLaneState = int.MinValue;
 
     public float CurrentSpeed { get; private set; }
     public bool MovementLocked => movementLocked;
@@ -57,9 +69,11 @@ public sealed class PlayerLaneController : MonoBehaviour
 
     private void Awake()
     {
-        ConfigureCollision();
+        baseScale = transform.localScale;
         fixedX = transform.position.x;
         currentLane = FindClosestLane(transform.position.y);
+        ConfigureCollision();
+        UpdateTrafficCollisionState(!IsAtCurrentLane());
         CurrentSpeed = defaultSpeed;
 
         if (boomEffect != null)
@@ -111,6 +125,15 @@ public sealed class PlayerLaneController : MonoBehaviour
 
     private void ConfigureCollision()
     {
+        fastCarsLayer = LayerMask.NameToLayer("FastCars");
+        slowCarsLayer = LayerMask.NameToLayer("SlowCars");
+        playerCarLayer = LayerMask.NameToLayer("PlayerCar");
+
+        if (playerCarLayer >= 0)
+        {
+            gameObject.layer = playerCarLayer;
+        }
+
         Rigidbody2D body = GetComponent<Rigidbody2D>();
 
         if (body == null)
@@ -138,6 +161,36 @@ public sealed class PlayerLaneController : MonoBehaviour
         }
 
         collisionBox.isTrigger = true;
+    }
+
+    private void UpdateTrafficCollisionState(bool isSwitchingLanes)
+    {
+        int newState = isSwitchingLanes ? -1 : currentLane;
+
+        if (newState == collisionLaneState || playerCarLayer < 0)
+        {
+            return;
+        }
+
+        collisionLaneState = newState;
+
+        if (fastCarsLayer >= 0)
+        {
+            bool ignoreFastCars = isSwitchingLanes || currentLane == 0;
+            Physics2D.IgnoreLayerCollision(
+                playerCarLayer,
+                fastCarsLayer,
+                ignoreFastCars);
+        }
+
+        if (slowCarsLayer >= 0)
+        {
+            bool ignoreSlowCars = isSwitchingLanes || currentLane != 0;
+            Physics2D.IgnoreLayerCollision(
+                playerCarLayer,
+                slowCarsLayer,
+                ignoreSlowCars);
+        }
     }
 
     private static void FreezeGameMovement()
@@ -223,13 +276,36 @@ public sealed class PlayerLaneController : MonoBehaviour
 
         if (laneYPositions != null && laneYPositions.Length > 0)
         {
+            float targetLaneY = laneYPositions[currentLane];
             position.y = Mathf.MoveTowards(
                 position.y,
-                laneYPositions[currentLane],
+                targetLaneY,
                 laneChangeSpeed * Time.deltaTime);
+
+            float laneScale =
+                laneScales != null && currentLane < laneScales.Length
+                ? Mathf.Max(0f, laneScales[currentLane])
+                : 1f;
+            Vector3 targetScale = baseScale * laneScale;
+            transform.localScale = Vector3.MoveTowards(
+                transform.localScale,
+                targetScale,
+                scaleChangeSpeed * Time.deltaTime);
+
+            UpdateTrafficCollisionState(
+                !Mathf.Approximately(position.y, targetLaneY));
         }
 
         transform.position = position;
+    }
+
+    private bool IsAtCurrentLane()
+    {
+        return laneYPositions != null &&
+               laneYPositions.Length > 0 &&
+               Mathf.Approximately(
+                   transform.position.y,
+                   laneYPositions[currentLane]);
     }
 
     private int FindClosestLane(float currentY)

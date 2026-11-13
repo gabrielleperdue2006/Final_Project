@@ -312,7 +312,7 @@ GameObject:
   - component: {fileID: 114385004}
   - component: {fileID: 114385003}
   - component: {fileID: 114385005}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: player_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -413,6 +413,10 @@ MonoBehaviour:
   laneYPositions:
   - -4
   - -1.5
+  laneScales:
+  - 1.22
+  - 1
+  scaleChangeSpeed: 3
   boomEffect: {fileID: 114385008}
 --- !u!1 &114385006
 GameObject:

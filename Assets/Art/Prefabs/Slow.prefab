@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 1436506347465181631}
   - component: {fileID: 1593213040763372337}
   - component: {fileID: 7684991244197066157}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 3114364139509586936}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12.4206, y: -3.8318, z: 0}
+  m_LocalPosition: {x: 12, y: -4, z: 0}
   m_LocalScale: {x: 0.11515521, y: 0.11515521, z: 0.11515521}
   m_ConstrainProportionsScale: 0
   m_Children: []
