@@ -14,7 +14,7 @@ public sealed class SkyColorCycle : MonoBehaviour
     [SerializeField] private GameObject nighttime2;
 
     [Tooltip("Seconds each sky color remains active.")]
-    [Min(0.1f)] public float switchInterval = 30f;
+    [Min(0.1f)] public float switchInterval = 20f;
 
     private GameObject[] skyColors;
     private int currentSkyIndex;

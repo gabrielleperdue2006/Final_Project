@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -25,6 +26,7 @@ public sealed class LoopingCar : MonoBehaviour
     private Renderer rightmostRenderer;
     private float repeatedSpriteSpacing;
     private PlayerLaneController player;
+    private bool respawning;
 
     private void Awake()
     {
@@ -65,6 +67,11 @@ public sealed class LoopingCar : MonoBehaviour
 
     private void Update()
     {
+        if (respawning)
+        {
+            return;
+        }
+
         if (targetCamera == null)
         {
             targetCamera = Camera.main;
@@ -96,6 +103,49 @@ public sealed class LoopingCar : MonoBehaviour
         }
 
         WrapAtScreenEdge();
+    }
+
+    public void RespawnAtBeginning(float respawnDelay)
+    {
+        if (!respawning)
+        {
+            StartCoroutine(RespawnRoutine(respawnDelay));
+        }
+    }
+
+    private IEnumerator RespawnRoutine(float respawnDelay)
+    {
+        respawning = true;
+        SetCarVisible(false);
+
+        if (respawnDelay > 0f)
+        {
+            yield return new WaitForSeconds(respawnDelay);
+        }
+
+        Vector3 position = transform.position;
+        position.x = carSpeed >= 0f ? leftLoopX : rightLoopX;
+        transform.position = position;
+
+        SetCarVisible(true);
+        respawning = false;
+    }
+
+    private void SetCarVisible(bool isVisible)
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            renderers[i].enabled = isVisible;
+        }
+
+        Collider2D[] colliders = GetComponentsInChildren<Collider2D>(true);
+
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            colliders[i].enabled = isVisible;
+        }
     }
 
     private void WrapAtFixedPoints()
