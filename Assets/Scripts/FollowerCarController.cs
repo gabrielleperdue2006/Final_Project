@@ -68,11 +68,7 @@ public sealed class FollowerCarController : MonoBehaviour
             return;
         }
 
-        if (Time.time < stoppedUntil)
-        {
-            return;
-        }
-
+        bool collisionStopped = Time.time < stoppedUntil;
         float desiredFollowDistance = GetDesiredFollowDistance();
 
         if (!followDistanceInitialized)
@@ -88,6 +84,8 @@ public sealed class FollowerCarController : MonoBehaviour
 
         UpdateLaneDecision();
 
+        float horizontalMovementSpeed =
+            collisionStopped ? 0f : followSpeed;
         Vector3 targetPosition = new Vector3(
             player.transform.position.x - currentFollowDistance,
             player.laneYPositions[targetLane],
@@ -97,7 +95,7 @@ public sealed class FollowerCarController : MonoBehaviour
         position.x = Mathf.MoveTowards(
             position.x,
             targetPosition.x,
-            followSpeed * Time.deltaTime);
+            horizontalMovementSpeed * Time.deltaTime);
         position.y = Mathf.MoveTowards(
             position.y,
             targetPosition.y,
@@ -136,7 +134,7 @@ public sealed class FollowerCarController : MonoBehaviour
 
         body.bodyType = RigidbodyType2D.Kinematic;
         body.gravityScale = 0f;
-        body.constraints = RigidbodyConstraints2D.FreezeAll;
+        body.constraints = RigidbodyConstraints2D.FreezeRotation;
 
         BoxCollider2D collisionBox = GetComponent<BoxCollider2D>();
 
