@@ -2580,6 +2580,8 @@ MonoBehaviour:
   cautionDistance: 7
   laneDetectionTolerance: 0.8
   decisionCooldown: 0.4
+  hitSlowDuration: 3
+  hitSpeedMultiplier: 0.35
 --- !u!1 &1909475800
 GameObject:
   m_ObjectHideFlags: 0

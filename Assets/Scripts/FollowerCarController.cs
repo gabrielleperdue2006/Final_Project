@@ -32,13 +32,22 @@ public sealed class FollowerCarController : MonoBehaviour
     [Tooltip("Minimum delay between lane decisions.")]
     [Min(0f)] public float decisionCooldown = 0.4f;
 
+    [Header("Collision Slowdown")]
+    [Tooltip("How long the follower remains slowed after being hit.")]
+    [Min(0f)] public float hitSlowDuration = 3f;
+
+    [Tooltip("Movement speed multiplier used after the follower is hit.")]
+    [Range(0f, 1f)] public float hitSpeedMultiplier = 0.35f;
+
     private int targetLane;
     private float nextDecisionTime;
     private float currentFollowDistance;
     private bool followDistanceInitialized;
+    private float slowedUntil;
 
     private void Awake()
     {
+        ConfigureCollision();
         FindPlayer();
 
         if (HasLanes())
@@ -74,6 +83,7 @@ public sealed class FollowerCarController : MonoBehaviour
 
         UpdateLaneDecision();
 
+        float movementMultiplier = GetMovementMultiplier();
         Vector3 targetPosition = new Vector3(
             player.transform.position.x - currentFollowDistance,
             player.laneYPositions[targetLane],
@@ -83,16 +93,70 @@ public sealed class FollowerCarController : MonoBehaviour
         position.x = Mathf.MoveTowards(
             position.x,
             targetPosition.x,
-            followSpeed * Time.deltaTime);
+            followSpeed * movementMultiplier * Time.deltaTime);
         position.y = Mathf.MoveTowards(
             position.y,
             targetPosition.y,
-            laneChangeSpeed * Time.deltaTime);
+            laneChangeSpeed * movementMultiplier * Time.deltaTime);
         transform.position = position;
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.GetComponent<LoopingCar>() != null ||
+            other.GetComponentInParent<LoopingCar>() != null)
+        {
+            slowedUntil = Mathf.Max(
+                slowedUntil,
+                Time.time + hitSlowDuration);
+        }
+    }
+
+    private float GetMovementMultiplier()
+    {
+        return Time.time < slowedUntil ? hitSpeedMultiplier : 1f;
+    }
+
+    private void ConfigureCollision()
+    {
+        Rigidbody2D body = GetComponent<Rigidbody2D>();
+
+        if (body == null)
+        {
+            body = gameObject.AddComponent<Rigidbody2D>();
+        }
+
+        body.bodyType = RigidbodyType2D.Kinematic;
+        body.gravityScale = 0f;
+        body.constraints = RigidbodyConstraints2D.FreezeAll;
+
+        BoxCollider2D collisionBox = GetComponent<BoxCollider2D>();
+
+        if (collisionBox == null)
+        {
+            collisionBox = gameObject.AddComponent<BoxCollider2D>();
+        }
+
+        SpriteRenderer followerSprite = GetComponent<SpriteRenderer>();
+
+        if (followerSprite != null && followerSprite.sprite != null)
+        {
+            collisionBox.size = followerSprite.sprite.bounds.size;
+            collisionBox.offset = followerSprite.sprite.bounds.center;
+        }
+
+        collisionBox.isTrigger = true;
     }
 
     private float GetDesiredFollowDistance()
     {
+        if (Time.time < slowedUntil)
+        {
+            return Mathf.Max(
+                minimumFollowDistance,
+                maximumFollowDistance);
+        }
+
         float speedAmount = Mathf.InverseLerp(
             player.slowedSpeed,
             player.boostedSpeed,
