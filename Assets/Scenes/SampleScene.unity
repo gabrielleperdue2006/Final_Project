@@ -2041,6 +2041,7 @@ MonoBehaviour:
   maximumSpawnDelay: 5
   warningIcon: {fileID: 1909475502}
   warningTime: 1
+  warningBlinkInterval: 0.08
 --- !u!1 &1909475500
 GameObject:
   m_ObjectHideFlags: 0

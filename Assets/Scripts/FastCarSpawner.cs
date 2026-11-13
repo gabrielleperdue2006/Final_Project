@@ -24,6 +24,8 @@ public sealed class FastCarSpawner : MonoBehaviour
     [SerializeField] private SpriteRenderer warningIcon;
     [Tooltip("How many seconds before the car spawns the warning icon appears.")]
     [Min(0f)] public float warningTime = 1f;
+    [Tooltip("Seconds between each warning blink.")]
+    [Min(0.02f)] public float warningBlinkInterval = 0.08f;
 
     private IEnumerator Start()
     {
@@ -48,11 +50,9 @@ public sealed class FastCarSpawner : MonoBehaviour
 
             if (currentCarCount < targetCarCount && HasEnoughSpawnSpace())
             {
-                SetWarningVisible(true);
-
                 if (warningTime > 0f)
                 {
-                    yield return new WaitForSeconds(warningTime);
+                    yield return StartCoroutine(BlinkWarning());
                 }
 
                 SetWarningVisible(false);
@@ -71,6 +71,25 @@ public sealed class FastCarSpawner : MonoBehaviour
         if (warningIcon != null)
         {
             warningIcon.enabled = isVisible;
+        }
+    }
+
+    private IEnumerator BlinkWarning()
+    {
+        float elapsedTime = 0f;
+        bool isVisible = true;
+
+        while (elapsedTime < warningTime)
+        {
+            SetWarningVisible(isVisible);
+
+            float blinkDuration = Mathf.Min(
+                Mathf.Max(0.02f, warningBlinkInterval),
+                warningTime - elapsedTime);
+            yield return new WaitForSeconds(blinkDuration);
+
+            elapsedTime += blinkDuration;
+            isVisible = !isVisible;
         }
     }
 
@@ -122,5 +141,6 @@ public sealed class FastCarSpawner : MonoBehaviour
         maximumCarsInScene = Mathf.Max(maximumCarsInScene, minimumCarsInScene);
         maximumSpawnDelay = Mathf.Max(maximumSpawnDelay, minimumSpawnDelay);
         warningTime = Mathf.Max(0f, warningTime);
+        warningBlinkInterval = Mathf.Max(0.02f, warningBlinkInterval);
     }
 }
