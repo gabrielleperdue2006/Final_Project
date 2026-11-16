@@ -11,6 +11,8 @@ public sealed class SlowCarSpawner : MonoBehaviour
     [SerializeField] private float startingX = 12f;
     [Tooltip("Y position used for every spawned slow car.")]
     public float spawnY = -4f;
+    [Tooltip("Controls whether this spawner is currently allowed to spawn cars.")]
+    public bool canSpawn = true;
     [Tooltip("Minimum desired number of slow cars in the scene.")]
     [SerializeField, Min(0)] private int minimumCarsInScene = 1;
     [Tooltip("Maximum allowed number of slow cars in the scene.")]
@@ -26,6 +28,8 @@ public sealed class SlowCarSpawner : MonoBehaviour
     [Min(0f)] public float warningTime = 1f;
 
     public bool WarningActive { get; private set; }
+
+    private static SlowCarSpawner activeSpawner;
 
     private IEnumerator Start()
     {
@@ -48,18 +52,49 @@ public sealed class SlowCarSpawner : MonoBehaviour
                 minimumCarsInScene,
                 maximumCarsInScene + 1);
 
-            if (currentCarCount < targetCarCount && HasEnoughSpawnSpace())
+            if (!canSpawn ||
+                activeSpawner != null ||
+                currentCarCount >= targetCarCount ||
+                !HasEnoughSpawnSpace())
             {
-                WarningActive = true;
-                SetWarningVisible(true);
+                continue;
+            }
 
-                if (warningTime > 0f)
-                {
-                    yield return new WaitForSeconds(warningTime);
-                }
+            // Only one SlowCarSpawner may own the warning/spawn sequence.
+            activeSpawner = this;
+            WarningActive = true;
+            SetWarningVisible(true);
 
+            if (warningTime > 0f)
+            {
+                yield return new WaitForSeconds(warningTime);
+            }
+
+            if (canSpawn)
+            {
                 GameObject spawnedCar = SpawnCar();
                 yield return WaitUntilCarEntersView(spawnedCar);
+            }
+
+            if (activeSpawner == this)
+            {
+                activeSpawner = null;
+            }
+
+            SetWarningVisible(false);
+            WarningActive = false;
+        }
+    }
+
+    public void SetCanSpawn(bool isAllowed)
+    {
+        canSpawn = isAllowed;
+
+        if (!canSpawn && activeSpawner == this)
+        {
+            activeSpawner = null;
+            if (WarningActive)
+            {
                 SetWarningVisible(false);
                 WarningActive = false;
             }
@@ -69,6 +104,12 @@ public sealed class SlowCarSpawner : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+
+        if (activeSpawner == this)
+        {
+            activeSpawner = null;
+        }
+
         WarningActive = false;
         SetWarningVisible(false);
     }
