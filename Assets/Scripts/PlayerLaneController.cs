@@ -23,11 +23,11 @@ public sealed class PlayerLaneController : MonoBehaviour
     public float laneChangeSpeed = 8f;
 
     [Tooltip("Lane Y positions, ordered from bottom to top.")]
-    public float[] laneYPositions = { -4f, -1.5f };
+    public float[] laneYPositions = { -6f, -4f, -1.5f };
 
     [Header("Lane Appearance")]
-    [Tooltip("Player scale in each lane. Bottom slow lane is larger.")]
-    public float[] laneScales = { 1.22f, 1f };
+    [Tooltip("Player scale in each lane. Lower lanes are larger.")]
+    public float[] laneScales = { 1.35f, 1.22f, 1f };
 
     [Tooltip("How quickly the player changes size between lanes.")]
     [Min(0f)] public float scaleChangeSpeed = 3f;
@@ -42,6 +42,7 @@ public sealed class PlayerLaneController : MonoBehaviour
     private Vector3 baseScale;
     private int fastCarsLayer;
     private int slowCarsLayer;
+    private int slowCarsBottomLayer;
     private int playerCarLayer;
     private int collisionLaneState = int.MinValue;
 
@@ -127,6 +128,7 @@ public sealed class PlayerLaneController : MonoBehaviour
     {
         fastCarsLayer = LayerMask.NameToLayer("FastCars");
         slowCarsLayer = LayerMask.NameToLayer("SlowCars");
+        slowCarsBottomLayer = LayerMask.NameToLayer("SlowCarsBottom");
         playerCarLayer = LayerMask.NameToLayer("PlayerCar");
 
         if (playerCarLayer >= 0)
@@ -174,22 +176,27 @@ public sealed class PlayerLaneController : MonoBehaviour
 
         collisionLaneState = newState;
 
-        if (fastCarsLayer >= 0)
-        {
-            bool ignoreFastCars = isSwitchingLanes || currentLane == 0;
-            Physics2D.IgnoreLayerCollision(
-                playerCarLayer,
-                fastCarsLayer,
-                ignoreFastCars);
-        }
+        // Lane 0 = Y -6 (SlowCarsBottom), lane 1 = Y -4 (SlowCars),
+        // lane 2 = Y -1.5 (FastCars). Ignore traffic in every other lane.
+        SetTrafficLayerIgnored(
+            slowCarsBottomLayer,
+            isSwitchingLanes || currentLane != 0);
+        SetTrafficLayerIgnored(
+            slowCarsLayer,
+            isSwitchingLanes || currentLane != 1);
+        SetTrafficLayerIgnored(
+            fastCarsLayer,
+            isSwitchingLanes || currentLane != 2);
+    }
 
-        if (slowCarsLayer >= 0)
+    private void SetTrafficLayerIgnored(int trafficLayer, bool ignore)
+    {
+        if (trafficLayer >= 0)
         {
-            bool ignoreSlowCars = isSwitchingLanes || currentLane != 0;
             Physics2D.IgnoreLayerCollision(
                 playerCarLayer,
-                slowCarsLayer,
-                ignoreSlowCars);
+                trafficLayer,
+                ignore);
         }
     }
 

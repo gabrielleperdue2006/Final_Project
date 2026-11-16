@@ -11,6 +11,8 @@ public sealed class SlowCarSpawner : MonoBehaviour
     [SerializeField] private float startingX = 12f;
     [Tooltip("Y position used for every spawned slow car.")]
     public float spawnY = -4f;
+    [Tooltip("Unity layer assigned to cars from this spawner.")]
+    public string trafficLayerName = "SlowCars";
     [Tooltip("Controls whether this spawner is currently allowed to spawn cars.")]
     public bool canSpawn = true;
     [Tooltip("Minimum desired number of slow cars in the scene.")]
@@ -184,10 +186,27 @@ public sealed class SlowCarSpawner : MonoBehaviour
         Vector3 spawnPosition =
             new Vector3(startingX, spawnY, prefabPosition.z);
 
-        return Instantiate(
+        GameObject spawnedCar = Instantiate(
             slowCarPrefab,
             spawnPosition,
             slowCarPrefab.transform.rotation);
+        ApplyTrafficLayer(spawnedCar);
+        return spawnedCar;
+    }
+
+    private void ApplyTrafficLayer(GameObject spawnedCar)
+    {
+        if (spawnedCar == null || string.IsNullOrWhiteSpace(trafficLayerName))
+        {
+            return;
+        }
+
+        int trafficLayer = LayerMask.NameToLayer(trafficLayerName);
+
+        if (trafficLayer >= 0)
+        {
+            spawnedCar.layer = trafficLayer;
+        }
     }
 
     public void SetTargetCarCount(int carCount)
