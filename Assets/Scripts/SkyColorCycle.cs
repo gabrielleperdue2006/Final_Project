@@ -7,6 +7,19 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class SkyColorCycle : MonoBehaviour
 {
+    [System.Serializable]
+    public struct TrafficAmount
+    {
+        [Min(0)] public int slowCars;
+        [Min(0)] public int fastCars;
+
+        public TrafficAmount(int slowCarCount, int fastCarCount)
+        {
+            slowCars = slowCarCount;
+            fastCars = fastCarCount;
+        }
+    }
+
     [SerializeField] private GameObject daytime;
     [SerializeField] private GameObject evening;
     [SerializeField] private GameObject sunset;
@@ -15,6 +28,25 @@ public sealed class SkyColorCycle : MonoBehaviour
 
     [Tooltip("Seconds each sky color remains active.")]
     [Min(0.1f)] public float switchInterval = 20f;
+
+    [Header("Traffic Per Sky Color")]
+    [Tooltip("Cars maintained on-screen during the daytime sky.")]
+    public TrafficAmount daytimeTraffic = new TrafficAmount(1, 1);
+
+    [Tooltip("Cars maintained on-screen during the evening sky.")]
+    public TrafficAmount eveningTraffic = new TrafficAmount(2, 2);
+
+    [Tooltip("Cars maintained on-screen during the sunset sky.")]
+    public TrafficAmount sunsetTraffic = new TrafficAmount(3, 3);
+
+    [Tooltip("Cars maintained on-screen during the nighttime sky.")]
+    public TrafficAmount nighttimeTraffic = new TrafficAmount(4, 4);
+
+    [Tooltip("Cars maintained on-screen during the final nighttime sky.")]
+    public TrafficAmount nighttime2Traffic = new TrafficAmount(5, 5);
+
+    [SerializeField] private SlowCarSpawner slowCarSpawner;
+    [SerializeField] private FastCarSpawner fastCarSpawner;
 
     private GameObject[] skyColors;
     private int currentSkyIndex;
@@ -29,6 +61,16 @@ public sealed class SkyColorCycle : MonoBehaviour
             nighttime,
             nighttime2
         };
+
+        if (slowCarSpawner == null)
+        {
+            slowCarSpawner = FindFirstObjectByType<SlowCarSpawner>();
+        }
+
+        if (fastCarSpawner == null)
+        {
+            fastCarSpawner = FindFirstObjectByType<FastCarSpawner>();
+        }
 
         ShowSky(currentSkyIndex);
 
@@ -49,10 +91,54 @@ public sealed class SkyColorCycle : MonoBehaviour
                 skyColors[i].SetActive(i == activeIndex);
             }
         }
+
+        if (activeIndex >= 0 && activeIndex < skyColors.Length)
+        {
+            TrafficAmount traffic = GetTrafficAmount(activeIndex);
+
+            if (slowCarSpawner != null)
+            {
+                slowCarSpawner.SetTargetCarCount(traffic.slowCars);
+            }
+
+            if (fastCarSpawner != null)
+            {
+                fastCarSpawner.SetTargetCarCount(traffic.fastCars);
+            }
+        }
+    }
+
+    private TrafficAmount GetTrafficAmount(int skyIndex)
+    {
+        switch (skyIndex)
+        {
+            case 0:
+                return daytimeTraffic;
+            case 1:
+                return eveningTraffic;
+            case 2:
+                return sunsetTraffic;
+            case 3:
+                return nighttimeTraffic;
+            default:
+                return nighttime2Traffic;
+        }
     }
 
     private void OnValidate()
     {
         switchInterval = Mathf.Max(0.1f, switchInterval);
+        daytimeTraffic = ClampTraffic(daytimeTraffic);
+        eveningTraffic = ClampTraffic(eveningTraffic);
+        sunsetTraffic = ClampTraffic(sunsetTraffic);
+        nighttimeTraffic = ClampTraffic(nighttimeTraffic);
+        nighttime2Traffic = ClampTraffic(nighttime2Traffic);
+    }
+
+    private static TrafficAmount ClampTraffic(TrafficAmount traffic)
+    {
+        traffic.slowCars = Mathf.Max(0, traffic.slowCars);
+        traffic.fastCars = Mathf.Max(0, traffic.fastCars);
+        return traffic;
     }
 }

@@ -144,6 +144,13 @@ public sealed class SlowCarSpawner : MonoBehaviour
             slowCarPrefab.transform.rotation);
     }
 
+    public void SetTargetCarCount(int carCount)
+    {
+        int safeCarCount = Mathf.Max(0, carCount);
+        minimumCarsInScene = safeCarCount;
+        maximumCarsInScene = safeCarCount;
+    }
+
     private void OnValidate()
     {
         maximumCarsInScene = Mathf.Max(maximumCarsInScene, minimumCarsInScene);

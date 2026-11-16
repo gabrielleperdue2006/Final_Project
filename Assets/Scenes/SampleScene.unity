@@ -2658,6 +2658,23 @@ MonoBehaviour:
   nighttime: {fileID: 1473005421}
   nighttime2: {fileID: 1162593632}
   switchInterval: 20
+  daytimeTraffic:
+    slowCars: 1
+    fastCars: 1
+  eveningTraffic:
+    slowCars: 2
+    fastCars: 2
+  sunsetTraffic:
+    slowCars: 3
+    fastCars: 3
+  nighttimeTraffic:
+    slowCars: 4
+    fastCars: 4
+  nighttime2Traffic:
+    slowCars: 5
+    fastCars: 5
+  slowCarSpawner: {fileID: 1909475402}
+  fastCarSpawner: {fileID: 1909475302}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
