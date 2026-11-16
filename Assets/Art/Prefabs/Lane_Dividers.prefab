@@ -225,7 +225,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 308180858093412130}
-  - component: {fileID: 3690380860126419824}
+  - component: {fileID: 3540816972978740325}
   m_Layer: 0
   m_Name: Lane_Dividers
   m_TagString: Untagged
@@ -250,7 +250,7 @@ Transform:
   - {fileID: 4330291306211676205}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3690380860126419824
+--- !u!114 &3540816972978740325
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -263,9 +263,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DividerLoopScroller
   scrollSpeed: 2
-  dividerGap: 0
-  offscreenPadding: 0.1
-  targetCamera: {fileID: 0}
   player: {fileID: 0}
 --- !u!1 &4256502942128694958
 GameObject:
