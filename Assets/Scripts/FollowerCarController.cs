@@ -40,12 +40,6 @@ public sealed class FollowerCarController : MonoBehaviour
     [Min(0f)] public float decisionCooldown = 0.4f;
 
     [Header("Traffic Collision")]
-    [Tooltip("Brief impact pause before both crashed cars fall backward.")]
-    [Min(0f)] public float collisionStopDuration = 0.75f;
-
-    [Tooltip("How quickly both crashed cars fall backward off-screen.")]
-    [Min(0f)] public float crashFallBackSpeed = 4f;
-
     [Tooltip("How many seconds the follower remains in recovery.")]
     [Min(0f)] public float recoveryTime = 10f;
 
@@ -67,13 +61,10 @@ public sealed class FollowerCarController : MonoBehaviour
     private float nextDecisionTime;
     private float currentFollowDistance;
     private bool followDistanceInitialized;
-    private float stoppedUntil;
-    private bool fallingBackAfterCrash;
     private bool waitingToCatchUp;
     private float recoveryElapsed;
     private float recoveryCatchUpElapsed;
     private float recoveryStartX;
-    private LoopingCar crashedTrafficCar;
     private SpriteRenderer collisionEffect;
     private Coroutine hideEffectRoutine;
 
@@ -114,12 +105,6 @@ public sealed class FollowerCarController : MonoBehaviour
             currentFollowDistance,
             desiredFollowDistance,
             distanceChangeSpeed * Time.deltaTime);
-
-        if (fallingBackAfterCrash)
-        {
-            UpdateCrashFallBack();
-            return;
-        }
 
         if (waitingToCatchUp)
         {
@@ -233,31 +218,6 @@ public sealed class FollowerCarController : MonoBehaviour
                (fastWarning && lane == fastWarningLane);
     }
 
-    private void UpdateCrashFallBack()
-    {
-        if (Time.time >= stoppedUntil)
-        {
-            transform.Translate(
-                -crashFallBackSpeed * Time.deltaTime,
-                0f,
-                0f,
-                Space.World);
-        }
-
-        bool trafficIsOffscreen =
-            crashedTrafficCar == null ||
-            crashedTrafficCar.CrashFallBackComplete;
-
-        if (IsOffscreenLeft() && trafficIsOffscreen)
-        {
-            fallingBackAfterCrash = false;
-            waitingToCatchUp = true;
-            recoveryElapsed = 0f;
-            recoveryCatchUpElapsed = 0f;
-            recoveryStartX = transform.position.x;
-        }
-    }
-
     private void UpdateCrashCatchUp()
     {
         recoveryElapsed += Time.deltaTime;
@@ -289,13 +249,12 @@ public sealed class FollowerCarController : MonoBehaviour
         if (recoveryTime <= 0f || recoveryElapsed >= recoveryTime)
         {
             waitingToCatchUp = false;
-            crashedTrafficCar = null;
         }
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (fallingBackAfterCrash || waitingToCatchUp)
+        if (waitingToCatchUp)
         {
             return;
         }
@@ -312,26 +271,26 @@ public sealed class FollowerCarController : MonoBehaviour
             return;
         }
 
-        stoppedUntil = Mathf.Max(
-            stoppedUntil,
-            Time.time + collisionStopDuration);
-        fallingBackAfterCrash = true;
-        crashedTrafficCar = trafficCar;
-
         ShowCollisionEffect(other);
-        trafficCar.FallBackAfterCrash(
-            crashFallBackSpeed,
-            collisionStopDuration,
-            trafficRespawnDelay);
+        trafficCar.ExitScreenAfterCrash(trafficRespawnDelay);
+        MoveOffscreenLeft();
+
+        waitingToCatchUp = true;
+        recoveryElapsed = 0f;
+        recoveryCatchUpElapsed = 0f;
+        recoveryStartX = transform.position.x;
     }
 
-    private bool IsOffscreenLeft()
+    private void MoveOffscreenLeft()
     {
         Camera targetCamera = Camera.main;
 
         if (targetCamera == null)
         {
-            return transform.position.x <= -12f;
+            Vector3 fallbackPosition = transform.position;
+            fallbackPosition.x = -12f;
+            transform.position = fallbackPosition;
+            return;
         }
 
         float distanceFromCamera = Mathf.Abs(
@@ -339,10 +298,14 @@ public sealed class FollowerCarController : MonoBehaviour
         float screenLeft = targetCamera.ViewportToWorldPoint(
             new Vector3(0f, 0.5f, distanceFromCamera)).x;
         Renderer followerRenderer = GetComponent<Renderer>();
-
-        return followerRenderer != null
-            ? followerRenderer.bounds.max.x < screenLeft
-            : transform.position.x < screenLeft;
+        float rightEdge = followerRenderer != null
+            ? followerRenderer.bounds.max.x
+            : transform.position.x;
+        transform.Translate(
+            screenLeft - rightEdge - 0.1f,
+            0f,
+            0f,
+            Space.World);
     }
 
     private void ShowCollisionEffect(Collider2D trafficCollider)

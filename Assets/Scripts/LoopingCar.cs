@@ -27,9 +27,6 @@ public sealed class LoopingCar : MonoBehaviour
     private float repeatedSpriteSpacing;
     private PlayerLaneController player;
     private bool respawning;
-    private bool crashFallBackComplete;
-
-    public bool CrashFallBackComplete => crashFallBackComplete;
 
     private void Awake()
     {
@@ -124,55 +121,32 @@ public sealed class LoopingCar : MonoBehaviour
         }
     }
 
-    public void FallBackAfterCrash(
-        float fallBackSpeed,
-        float impactPauseDuration,
-        float respawnDelay)
+    public void ExitScreenAfterCrash(float respawnDelay)
     {
         if (!respawning)
         {
-            StartCoroutine(CrashFallBackRoutine(
-                fallBackSpeed,
-                impactPauseDuration,
-                respawnDelay));
+            StartCoroutine(CrashExitRoutine(respawnDelay));
         }
     }
 
-    private IEnumerator CrashFallBackRoutine(
-        float fallBackSpeed,
-        float impactPauseDuration,
-        float respawnDelay)
+    private IEnumerator CrashExitRoutine(float respawnDelay)
     {
         respawning = true;
-        crashFallBackComplete = false;
-
-        if (impactPauseDuration > 0f)
-        {
-            yield return new WaitForSeconds(impactPauseDuration);
-        }
 
         if (targetCamera == null)
         {
             targetCamera = Camera.main;
         }
 
-        if (fallBackSpeed > 0f && targetCamera != null)
+        if (targetCamera != null)
         {
             float screenLeft = GetScreenEdgeX(0f);
-
-            while (GetWorldBounds().max.x >=
-                   screenLeft - offscreenPadding)
-            {
-                transform.Translate(
-                    -fallBackSpeed * Time.deltaTime,
-                    0f,
-                    0f,
-                    Space.World);
-                yield return null;
-            }
+            Bounds bounds = GetWorldBounds();
+            float shift =
+                (screenLeft - offscreenPadding) - bounds.max.x;
+            transform.Translate(shift, 0f, 0f, Space.World);
         }
 
-        crashFallBackComplete = true;
         SetCarVisible(false);
 
         if (respawnDelay > 0f)
