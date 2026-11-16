@@ -211,6 +211,14 @@ public sealed class PlayerLaneController : MonoBehaviour
             scrollers[i].enabled = false;
         }
 
+        DividerLoopScroller[] dividerScrollers =
+            FindObjectsByType<DividerLoopScroller>(FindObjectsSortMode.None);
+
+        for (int i = 0; i < dividerScrollers.Length; i++)
+        {
+            dividerScrollers[i].enabled = false;
+        }
+
         FastCarSpawner[] fastSpawners =
             FindObjectsByType<FastCarSpawner>(FindObjectsSortMode.None);
 
