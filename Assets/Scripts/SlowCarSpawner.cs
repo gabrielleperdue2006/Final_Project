@@ -25,6 +25,8 @@ public sealed class SlowCarSpawner : MonoBehaviour
     [Tooltip("How many seconds before the slow car spawns the warning appears.")]
     [Min(0f)] public float warningTime = 1f;
 
+    public bool WarningActive { get; private set; }
+
     private IEnumerator Start()
     {
         SetWarningVisible(false);
@@ -48,6 +50,7 @@ public sealed class SlowCarSpawner : MonoBehaviour
 
             if (currentCarCount < targetCarCount && HasEnoughSpawnSpace())
             {
+                WarningActive = true;
                 SetWarningVisible(true);
 
                 if (warningTime > 0f)
@@ -58,6 +61,7 @@ public sealed class SlowCarSpawner : MonoBehaviour
                 GameObject spawnedCar = SpawnCar();
                 yield return WaitUntilCarEntersView(spawnedCar);
                 SetWarningVisible(false);
+                WarningActive = false;
             }
         }
     }
@@ -65,6 +69,7 @@ public sealed class SlowCarSpawner : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+        WarningActive = false;
         SetWarningVisible(false);
     }
 

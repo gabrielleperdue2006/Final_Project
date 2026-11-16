@@ -24,6 +24,12 @@ public sealed class FollowerCarController : MonoBehaviour
     [Tooltip("How quickly the follower changes lanes.")]
     [Min(0f)] public float laneChangeSpeed = 10f;
 
+    [Tooltip("How quickly the follower changes lanes after seeing a warning.")]
+    [Min(0f)] public float warningLaneChangeSpeed = 16f;
+
+    [Tooltip("How long the follower stays out of a warned lane.")]
+    [Min(0f)] public float warningLaneHoldDuration = 2f;
+
     [Tooltip("Traffic within this horizontal distance causes an avoidance maneuver.")]
     [Min(0f)] public float cautionDistance = 7f;
 
@@ -53,6 +59,10 @@ public sealed class FollowerCarController : MonoBehaviour
     [SerializeField, Min(0f)] private float collisionEffectDuration = 0.5f;
     [SerializeField, Min(0f)] private float collisionEffectScale = 0.7f;
 
+    [Header("Warning Detection")]
+    [SerializeField] private SlowCarSpawner slowCarSpawner;
+    [SerializeField] private FastCarSpawner fastCarSpawner;
+
     private int targetLane;
     private float nextDecisionTime;
     private float currentFollowDistance;
@@ -72,6 +82,7 @@ public sealed class FollowerCarController : MonoBehaviour
         ConfigureCollision();
         CreateCollisionEffect();
         FindPlayer();
+        FindWarningSources();
 
         if (HasLanes())
         {
@@ -116,9 +127,12 @@ public sealed class FollowerCarController : MonoBehaviour
             return;
         }
 
-        // Staying in the player's lane lets the follower encounter traffic in
-        // both the slow and fast lanes.
-        targetLane = FindClosestLane(player.transform.position.y);
+        bool reactingToWarning = TryReactToTrafficWarnings();
+
+        if (!reactingToWarning)
+        {
+            UpdateLaneDecision();
+        }
 
         Vector3 targetPosition = new Vector3(
             player.transform.position.x - currentFollowDistance,
@@ -133,8 +147,90 @@ public sealed class FollowerCarController : MonoBehaviour
         position.y = Mathf.MoveTowards(
             position.y,
             targetPosition.y,
-            laneChangeSpeed * Time.deltaTime);
+            (reactingToWarning
+                ? warningLaneChangeSpeed
+                : laneChangeSpeed) * Time.deltaTime);
         transform.position = position;
+    }
+
+    private bool TryReactToTrafficWarnings()
+    {
+        if (slowCarSpawner == null || fastCarSpawner == null)
+        {
+            FindWarningSources();
+        }
+
+        bool slowWarning =
+            slowCarSpawner != null && slowCarSpawner.WarningActive;
+        bool fastWarning =
+            fastCarSpawner != null && fastCarSpawner.WarningActive;
+
+        if (!slowWarning && !fastWarning)
+        {
+            return false;
+        }
+
+        int slowWarningLane = slowCarSpawner != null
+            ? FindClosestLane(slowCarSpawner.spawnY)
+            : -1;
+        int fastWarningLane = fastCarSpawner != null
+            ? FindClosestLane(fastCarSpawner.spawnY)
+            : -1;
+
+        if (!IsLaneWarned(
+                targetLane,
+                slowWarning,
+                slowWarningLane,
+                fastWarning,
+                fastWarningLane))
+        {
+            nextDecisionTime = Time.time + warningLaneHoldDuration;
+            return true;
+        }
+
+        int safestLane = -1;
+        float greatestClearance = float.NegativeInfinity;
+
+        for (int i = 0; i < player.laneYPositions.Length; i++)
+        {
+            if (IsLaneWarned(
+                    i,
+                    slowWarning,
+                    slowWarningLane,
+                    fastWarning,
+                    fastWarningLane))
+            {
+                continue;
+            }
+
+            float clearance = GetLaneClearance(i);
+
+            if (clearance > greatestClearance)
+            {
+                safestLane = i;
+                greatestClearance = clearance;
+            }
+        }
+
+        if (safestLane < 0)
+        {
+            return false;
+        }
+
+        targetLane = safestLane;
+        nextDecisionTime = Time.time + warningLaneHoldDuration;
+        return true;
+    }
+
+    private static bool IsLaneWarned(
+        int lane,
+        bool slowWarning,
+        int slowWarningLane,
+        bool fastWarning,
+        int fastWarningLane)
+    {
+        return (slowWarning && lane == slowWarningLane) ||
+               (fastWarning && lane == fastWarningLane);
     }
 
     private void UpdateCrashFallBack()
@@ -477,5 +573,18 @@ public sealed class FollowerCarController : MonoBehaviour
     private void FindPlayer()
     {
         player = FindFirstObjectByType<PlayerLaneController>();
+    }
+
+    private void FindWarningSources()
+    {
+        if (slowCarSpawner == null)
+        {
+            slowCarSpawner = FindFirstObjectByType<SlowCarSpawner>();
+        }
+
+        if (fastCarSpawner == null)
+        {
+            fastCarSpawner = FindFirstObjectByType<FastCarSpawner>();
+        }
     }
 }

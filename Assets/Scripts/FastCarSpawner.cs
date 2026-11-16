@@ -27,6 +27,8 @@ public sealed class FastCarSpawner : MonoBehaviour
     [Tooltip("Seconds between each warning blink.")]
     [Min(0.02f)] public float warningBlinkInterval = 0.08f;
 
+    public bool WarningActive { get; private set; }
+
     private IEnumerator Start()
     {
         SetWarningVisible(false);
@@ -52,7 +54,9 @@ public sealed class FastCarSpawner : MonoBehaviour
             {
                 if (warningTime > 0f)
                 {
+                    WarningActive = true;
                     yield return StartCoroutine(BlinkWarning());
+                    WarningActive = false;
                 }
 
                 SetWarningVisible(false);
@@ -64,6 +68,7 @@ public sealed class FastCarSpawner : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+        WarningActive = false;
         SetWarningVisible(false);
     }
 
