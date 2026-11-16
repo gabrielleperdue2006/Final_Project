@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Moves the two Lane_Dividers objects along the X-axis and alternates them
@@ -66,19 +65,19 @@ public sealed class DividerLoopScroller : MonoBehaviour
     {
         dividerTiles.Clear();
 
-        GameObject[] roots =
-            SceneManager.GetActiveScene().GetRootGameObjects();
+        Transform[] transforms =
+            FindObjectsByType<Transform>(FindObjectsSortMode.None);
 
-        for (int i = 0; i < roots.Length; i++)
+        for (int i = 0; i < transforms.Length; i++)
         {
-            GameObject root = roots[i];
+            Transform candidate = transforms[i];
 
-            if (root.name.Equals("Lane_Dividers", StringComparison.Ordinal) ||
-                root.name.StartsWith(
+            if (candidate.name.Equals("Lane_Dividers", StringComparison.Ordinal) ||
+                candidate.name.StartsWith(
                     "Lane_Dividers (",
                     StringComparison.Ordinal))
             {
-                dividerTiles.Add(root.transform);
+                dividerTiles.Add(candidate);
             }
         }
 
