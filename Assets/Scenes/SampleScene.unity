@@ -2602,7 +2602,12 @@ MonoBehaviour:
   laneDetectionTolerance: 0.8
   decisionCooldown: 0.4
   collisionStopDuration: 0.75
+  crashFallBackSpeed: 4
+  catchUpSpeed: 4.5
   trafficRespawnDelay: 0.5
+  collisionSprite: {fileID: -4024532911248887498, guid: 7ffa1f3daa69b400b8c101432768d154, type: 3}
+  collisionEffectDuration: 0.5
+  collisionEffectScale: 0.7
 --- !u!1 &1909475800
 GameObject:
   m_ObjectHideFlags: 0

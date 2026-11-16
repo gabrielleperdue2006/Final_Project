@@ -27,6 +27,9 @@ public sealed class LoopingCar : MonoBehaviour
     private float repeatedSpriteSpacing;
     private PlayerLaneController player;
     private bool respawning;
+    private bool crashFallBackComplete;
+
+    public bool CrashFallBackComplete => crashFallBackComplete;
 
     private void Awake()
     {
@@ -119,6 +122,70 @@ public sealed class LoopingCar : MonoBehaviour
         {
             StartCoroutine(RespawnRoutine(respawnDelay));
         }
+    }
+
+    public void FallBackAfterCrash(
+        float fallBackSpeed,
+        float impactPauseDuration,
+        float respawnDelay)
+    {
+        if (!respawning)
+        {
+            StartCoroutine(CrashFallBackRoutine(
+                fallBackSpeed,
+                impactPauseDuration,
+                respawnDelay));
+        }
+    }
+
+    private IEnumerator CrashFallBackRoutine(
+        float fallBackSpeed,
+        float impactPauseDuration,
+        float respawnDelay)
+    {
+        respawning = true;
+        crashFallBackComplete = false;
+
+        if (impactPauseDuration > 0f)
+        {
+            yield return new WaitForSeconds(impactPauseDuration);
+        }
+
+        if (targetCamera == null)
+        {
+            targetCamera = Camera.main;
+        }
+
+        if (fallBackSpeed > 0f && targetCamera != null)
+        {
+            float screenLeft = GetScreenEdgeX(0f);
+
+            while (GetWorldBounds().max.x >=
+                   screenLeft - offscreenPadding)
+            {
+                transform.Translate(
+                    -fallBackSpeed * Time.deltaTime,
+                    0f,
+                    0f,
+                    Space.World);
+                yield return null;
+            }
+        }
+
+        crashFallBackComplete = true;
+        SetCarVisible(false);
+
+        if (respawnDelay > 0f)
+        {
+            yield return new WaitForSeconds(respawnDelay);
+        }
+
+        Vector3 position = transform.position;
+        position.x = carSpeed >= 0f ? leftLoopX : rightLoopX;
+        transform.position = position;
+
+        SetCarVisible(true);
+        respawning = false;
     }
 
     private IEnumerator RespawnRoutine(float respawnDelay)

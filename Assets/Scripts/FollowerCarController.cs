@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -33,21 +34,40 @@ public sealed class FollowerCarController : MonoBehaviour
     [Min(0f)] public float decisionCooldown = 0.4f;
 
     [Header("Traffic Collision")]
-    [Tooltip("How long the follower stops after being hit.")]
+    [Tooltip("Brief impact pause before both crashed cars fall backward.")]
     [Min(0f)] public float collisionStopDuration = 0.75f;
+
+    [Tooltip("How quickly both crashed cars fall backward off-screen.")]
+    [Min(0f)] public float crashFallBackSpeed = 4f;
+
+    [Tooltip("How quickly the follower catches up while the player is slowed.")]
+    [Min(0f)] public float catchUpSpeed = 4.5f;
 
     [Tooltip("How long the traffic car stays hidden before respawning.")]
     [Min(0f)] public float trafficRespawnDelay = 0.5f;
+
+    [Header("Crash Effect")]
+    [Tooltip("Boom sprite shown between the cars at impact.")]
+    [SerializeField] private Sprite collisionSprite;
+
+    [SerializeField, Min(0f)] private float collisionEffectDuration = 0.5f;
+    [SerializeField, Min(0f)] private float collisionEffectScale = 0.7f;
 
     private int targetLane;
     private float nextDecisionTime;
     private float currentFollowDistance;
     private bool followDistanceInitialized;
     private float stoppedUntil;
+    private bool fallingBackAfterCrash;
+    private bool waitingToCatchUp;
+    private LoopingCar crashedTrafficCar;
+    private SpriteRenderer collisionEffect;
+    private Coroutine hideEffectRoutine;
 
     private void Awake()
     {
         ConfigureCollision();
+        CreateCollisionEffect();
         FindPlayer();
 
         if (HasLanes())
@@ -68,7 +88,6 @@ public sealed class FollowerCarController : MonoBehaviour
             return;
         }
 
-        bool collisionStopped = Time.time < stoppedUntil;
         float desiredFollowDistance = GetDesiredFollowDistance();
 
         if (!followDistanceInitialized)
@@ -82,10 +101,20 @@ public sealed class FollowerCarController : MonoBehaviour
             desiredFollowDistance,
             distanceChangeSpeed * Time.deltaTime);
 
+        if (fallingBackAfterCrash)
+        {
+            UpdateCrashFallBack();
+            return;
+        }
+
+        if (waitingToCatchUp)
+        {
+            UpdateCrashCatchUp();
+            return;
+        }
+
         UpdateLaneDecision();
 
-        float horizontalMovementSpeed =
-            collisionStopped ? 0f : followSpeed;
         Vector3 targetPosition = new Vector3(
             player.transform.position.x - currentFollowDistance,
             player.laneYPositions[targetLane],
@@ -95,7 +124,7 @@ public sealed class FollowerCarController : MonoBehaviour
         position.x = Mathf.MoveTowards(
             position.x,
             targetPosition.x,
-            horizontalMovementSpeed * Time.deltaTime);
+            followSpeed * Time.deltaTime);
         position.y = Mathf.MoveTowards(
             position.y,
             targetPosition.y,
@@ -103,8 +132,65 @@ public sealed class FollowerCarController : MonoBehaviour
         transform.position = position;
     }
 
+    private void UpdateCrashFallBack()
+    {
+        if (Time.time >= stoppedUntil)
+        {
+            transform.Translate(
+                -crashFallBackSpeed * Time.deltaTime,
+                0f,
+                0f,
+                Space.World);
+        }
+
+        bool trafficIsOffscreen =
+            crashedTrafficCar == null ||
+            crashedTrafficCar.CrashFallBackComplete;
+
+        if (IsOffscreenLeft() && trafficIsOffscreen)
+        {
+            fallingBackAfterCrash = false;
+            waitingToCatchUp = true;
+        }
+    }
+
+    private void UpdateCrashCatchUp()
+    {
+        if (player.CurrentSpeed > player.slowedSpeed + 0.01f)
+        {
+            return;
+        }
+
+        targetLane = FindClosestLane(player.transform.position.y);
+        Vector3 targetPosition = new Vector3(
+            player.transform.position.x - currentFollowDistance,
+            player.laneYPositions[targetLane],
+            transform.position.z);
+        Vector3 position = transform.position;
+        position.x = Mathf.MoveTowards(
+            position.x,
+            targetPosition.x,
+            catchUpSpeed * Time.deltaTime);
+        position.y = Mathf.MoveTowards(
+            position.y,
+            targetPosition.y,
+            laneChangeSpeed * Time.deltaTime);
+        transform.position = position;
+
+        if (Mathf.Approximately(position.x, targetPosition.x))
+        {
+            waitingToCatchUp = false;
+            crashedTrafficCar = null;
+        }
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (fallingBackAfterCrash || waitingToCatchUp)
+        {
+            return;
+        }
+
         LoopingCar trafficCar = other.GetComponent<LoopingCar>();
 
         if (trafficCar == null)
@@ -120,7 +206,107 @@ public sealed class FollowerCarController : MonoBehaviour
         stoppedUntil = Mathf.Max(
             stoppedUntil,
             Time.time + collisionStopDuration);
-        trafficCar.RespawnAtBeginning(trafficRespawnDelay);
+        fallingBackAfterCrash = true;
+        crashedTrafficCar = trafficCar;
+
+        ShowCollisionEffect(other);
+        trafficCar.FallBackAfterCrash(
+            crashFallBackSpeed,
+            collisionStopDuration,
+            trafficRespawnDelay);
+    }
+
+    private bool IsOffscreenLeft()
+    {
+        Camera targetCamera = Camera.main;
+
+        if (targetCamera == null)
+        {
+            return transform.position.x <= -12f;
+        }
+
+        float distanceFromCamera = Mathf.Abs(
+            transform.position.z - targetCamera.transform.position.z);
+        float screenLeft = targetCamera.ViewportToWorldPoint(
+            new Vector3(0f, 0.5f, distanceFromCamera)).x;
+        Renderer followerRenderer = GetComponent<Renderer>();
+
+        return followerRenderer != null
+            ? followerRenderer.bounds.max.x < screenLeft
+            : transform.position.x < screenLeft;
+    }
+
+    private void ShowCollisionEffect(Collider2D trafficCollider)
+    {
+        if (collisionEffect == null)
+        {
+            return;
+        }
+
+        Collider2D followerCollider = GetComponent<Collider2D>();
+        Vector3 followerCenter = followerCollider != null
+            ? followerCollider.bounds.center
+            : transform.position;
+        Vector3 collisionCenter =
+            (followerCenter + (Vector3)trafficCollider.bounds.center) * 0.5f;
+        collisionCenter.z = transform.position.z;
+
+        collisionEffect.transform.position = collisionCenter;
+        collisionEffect.enabled = true;
+
+        if (hideEffectRoutine != null)
+        {
+            StopCoroutine(hideEffectRoutine);
+        }
+
+        hideEffectRoutine = StartCoroutine(HideCollisionEffect());
+    }
+
+    private IEnumerator HideCollisionEffect()
+    {
+        if (collisionEffectDuration > 0f)
+        {
+            yield return new WaitForSeconds(collisionEffectDuration);
+        }
+
+        if (collisionEffect != null)
+        {
+            collisionEffect.enabled = false;
+        }
+
+        hideEffectRoutine = null;
+    }
+
+    private void CreateCollisionEffect()
+    {
+        if (collisionSprite == null)
+        {
+            return;
+        }
+
+        GameObject effectObject = new GameObject("Follower Crash Effect");
+        collisionEffect = effectObject.AddComponent<SpriteRenderer>();
+        collisionEffect.sprite = collisionSprite;
+        collisionEffect.transform.localScale =
+            Vector3.one * collisionEffectScale;
+
+        SpriteRenderer followerRenderer = GetComponent<SpriteRenderer>();
+
+        if (followerRenderer != null)
+        {
+            collisionEffect.sortingLayerID = followerRenderer.sortingLayerID;
+            collisionEffect.sortingOrder = followerRenderer.sortingOrder + 20;
+        }
+
+        collisionEffect.enabled = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (collisionEffect != null)
+        {
+            Destroy(collisionEffect.gameObject);
+        }
     }
 
     private void ConfigureCollision()
