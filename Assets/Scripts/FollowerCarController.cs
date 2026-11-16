@@ -40,8 +40,8 @@ public sealed class FollowerCarController : MonoBehaviour
     [Tooltip("How quickly both crashed cars fall backward off-screen.")]
     [Min(0f)] public float crashFallBackSpeed = 4f;
 
-    [Tooltip("How quickly the follower catches up while the player is slowed.")]
-    [Min(0f)] public float catchUpSpeed = 4.5f;
+    [Tooltip("Seconds of slowed driving required for the follower to recover.")]
+    [Min(0f)] public float recoveryTime = 10f;
 
     [Tooltip("How long the traffic car stays hidden before respawning.")]
     [Min(0f)] public float trafficRespawnDelay = 0.5f;
@@ -60,6 +60,8 @@ public sealed class FollowerCarController : MonoBehaviour
     private float stoppedUntil;
     private bool fallingBackAfterCrash;
     private bool waitingToCatchUp;
+    private float recoveryElapsed;
+    private float recoveryStartX;
     private LoopingCar crashedTrafficCar;
     private SpriteRenderer collisionEffect;
     private Coroutine hideEffectRoutine;
@@ -113,7 +115,9 @@ public sealed class FollowerCarController : MonoBehaviour
             return;
         }
 
-        UpdateLaneDecision();
+        // Staying in the player's lane lets the follower encounter traffic in
+        // both the slow and fast lanes.
+        targetLane = FindClosestLane(player.transform.position.y);
 
         Vector3 targetPosition = new Vector3(
             player.transform.position.x - currentFollowDistance,
@@ -151,6 +155,8 @@ public sealed class FollowerCarController : MonoBehaviour
         {
             fallingBackAfterCrash = false;
             waitingToCatchUp = true;
+            recoveryElapsed = 0f;
+            recoveryStartX = transform.position.x;
         }
     }
 
@@ -161,23 +167,32 @@ public sealed class FollowerCarController : MonoBehaviour
             return;
         }
 
+        recoveryElapsed += Time.deltaTime;
+        float recoveryProgress = recoveryTime > 0f
+            ? Mathf.Clamp01(recoveryElapsed / recoveryTime)
+            : 1f;
+        float smoothProgress = Mathf.SmoothStep(
+            0f,
+            1f,
+            recoveryProgress);
+
         targetLane = FindClosestLane(player.transform.position.y);
         Vector3 targetPosition = new Vector3(
             player.transform.position.x - currentFollowDistance,
             player.laneYPositions[targetLane],
             transform.position.z);
         Vector3 position = transform.position;
-        position.x = Mathf.MoveTowards(
-            position.x,
+        position.x = Mathf.Lerp(
+            recoveryStartX,
             targetPosition.x,
-            catchUpSpeed * Time.deltaTime);
+            smoothProgress);
         position.y = Mathf.MoveTowards(
             position.y,
             targetPosition.y,
             laneChangeSpeed * Time.deltaTime);
         transform.position = position;
 
-        if (Mathf.Approximately(position.x, targetPosition.x))
+        if (recoveryProgress >= 1f)
         {
             waitingToCatchUp = false;
             crashedTrafficCar = null;

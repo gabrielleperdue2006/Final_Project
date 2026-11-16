@@ -2603,7 +2603,7 @@ MonoBehaviour:
   decisionCooldown: 0.4
   collisionStopDuration: 0.75
   crashFallBackSpeed: 4
-  catchUpSpeed: 4.5
+  recoveryTime: 10
   trafficRespawnDelay: 0.5
   collisionSprite: {fileID: -4024532911248887498, guid: 7ffa1f3daa69b400b8c101432768d154, type: 3}
   collisionEffectDuration: 0.5
