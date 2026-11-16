@@ -28,6 +28,8 @@ public sealed class LoopingCar : MonoBehaviour
     private PlayerLaneController player;
     private bool respawning;
 
+    public bool IsRetreating => respawning;
+
     private void Awake()
     {
         ConfigureCollision();
@@ -119,6 +121,71 @@ public sealed class LoopingCar : MonoBehaviour
         {
             StartCoroutine(RespawnRoutine(respawnDelay));
         }
+    }
+
+    public void RetreatAndRespawn(float retreatSpeed, float respawnDelay)
+    {
+        if (!respawning)
+        {
+            StartCoroutine(RetreatAndRespawnRoutine(
+                retreatSpeed,
+                respawnDelay));
+        }
+    }
+
+    private IEnumerator RetreatAndRespawnRoutine(
+        float retreatSpeed,
+        float respawnDelay)
+    {
+        respawning = true;
+
+        if (targetCamera == null)
+        {
+            targetCamera = Camera.main;
+        }
+
+        float retreatDirection = carSpeed >= 0f ? -1f : 1f;
+
+        if (retreatSpeed > 0f && targetCamera != null)
+        {
+            while (!IsPastRetreatEdge(retreatDirection))
+            {
+                transform.Translate(
+                    retreatDirection * retreatSpeed * Time.deltaTime,
+                    0f,
+                    0f,
+                    Space.World);
+                yield return null;
+            }
+        }
+
+        SetCarVisible(false);
+
+        if (respawnDelay > 0f)
+        {
+            yield return new WaitForSeconds(respawnDelay);
+        }
+
+        Vector3 position = transform.position;
+        position.x = carSpeed >= 0f ? leftLoopX : rightLoopX;
+        transform.position = position;
+
+        SetCarVisible(true);
+        respawning = false;
+    }
+
+    private bool IsPastRetreatEdge(float retreatDirection)
+    {
+        Bounds bounds = GetWorldBounds();
+
+        if (retreatDirection < 0f)
+        {
+            return bounds.max.x <
+                   GetScreenEdgeX(0f) - offscreenPadding;
+        }
+
+        return bounds.min.x >
+               GetScreenEdgeX(1f) + offscreenPadding;
     }
 
     private IEnumerator RespawnRoutine(float respawnDelay)
