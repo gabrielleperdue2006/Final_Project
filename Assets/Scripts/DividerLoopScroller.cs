@@ -2,117 +2,196 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Moves the existing lane-divider segments along the local X-axis and wraps
-/// them to their original pattern. It never changes their scale or length.
+/// Moves each row of lane-divider segments to the right and wraps each segment
+/// to the left of its row after it has moved completely off screen.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class DividerLoopScroller : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float scrollSpeed = 2f;
+    [SerializeField, Min(0f)] private float dividerGap = 0f;
+    [SerializeField, Min(0f)] private float offscreenPadding = 0.1f;
+    [SerializeField] private Camera targetCamera;
     [SerializeField] private PlayerLaneController player;
 
-    private sealed class DividerRow
-    {
-        public readonly List<Transform> Dividers = new List<Transform>();
-        public readonly List<Vector3> StartPositions = new List<Vector3>();
-        public float LeftmostX;
-        public float LoopDistance;
-    }
-
-    private readonly List<DividerRow> rows = new List<DividerRow>();
-    private float distanceMoved;
+    private readonly List<List<Transform>> dividerRows =
+        new List<List<Transform>>();
 
     private void Awake()
     {
+        if (targetCamera == null)
+        {
+            targetCamera = Camera.main;
+        }
+
         if (player == null)
         {
             player = FindFirstObjectByType<PlayerLaneController>();
         }
 
-        CacheDividerRows();
+        RefreshDividers();
+    }
+
+    private void OnTransformChildrenChanged()
+    {
+        RefreshDividers();
     }
 
     private void Update()
     {
+        if (targetCamera == null)
+        {
+            targetCamera = Camera.main;
+        }
+
         if (player == null)
         {
             player = FindFirstObjectByType<PlayerLaneController>();
         }
 
-        float speedMultiplier = player != null ? player.SpeedMultiplier : 1f;
-        distanceMoved += scrollSpeed * speedMultiplier * Time.deltaTime;
-
-        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+        if (targetCamera == null || dividerRows.Count == 0)
         {
-            MoveRow(rows[rowIndex]);
+            return;
+        }
+
+        float speedMultiplier = player != null ? player.SpeedMultiplier : 1f;
+        float movement = scrollSpeed * speedMultiplier * Time.deltaTime;
+
+        for (int rowIndex = 0; rowIndex < dividerRows.Count; rowIndex++)
+        {
+            List<Transform> row = dividerRows[rowIndex];
+
+            for (int dividerIndex = 0; dividerIndex < row.Count; dividerIndex++)
+            {
+                Transform divider = row[dividerIndex];
+
+                if (divider != null && divider.gameObject.activeInHierarchy)
+                {
+                    divider.Translate(movement, 0f, 0f, Space.World);
+                }
+            }
+
+            WrapRow(row);
         }
     }
 
-    private void CacheDividerRows()
+    private void RefreshDividers()
     {
-        rows.Clear();
-        distanceMoved = 0f;
+        dividerRows.Clear();
 
         for (int rowIndex = 0; rowIndex < transform.childCount; rowIndex++)
         {
             Transform rowTransform = transform.GetChild(rowIndex);
-            DividerRow row = new DividerRow();
+            List<Transform> row = new List<Transform>();
 
-            for (int i = 0; i < rowTransform.childCount; i++)
+            for (int childIndex = 0;
+                 childIndex < rowTransform.childCount;
+                 childIndex++)
             {
-                Transform divider = rowTransform.GetChild(i);
+                Transform divider = rowTransform.GetChild(childIndex);
 
-                if (divider.GetComponent<Renderer>() == null)
+                if (divider.GetComponentInChildren<Renderer>() != null)
                 {
-                    continue;
+                    row.Add(divider);
                 }
-
-                row.Dividers.Add(divider);
-                row.StartPositions.Add(divider.localPosition);
             }
 
-            if (row.Dividers.Count < 2)
+            if (row.Count > 0)
             {
-                continue;
-            }
-
-            row.StartPositions.Sort(
-                (first, second) => first.x.CompareTo(second.x));
-            row.Dividers.Sort(
-                (first, second) =>
-                    first.localPosition.x.CompareTo(second.localPosition.x));
-
-            row.LeftmostX = row.StartPositions[0].x;
-            float rightmostX = row.StartPositions[row.StartPositions.Count - 1].x;
-            float spacing =
-                (rightmostX - row.LeftmostX) / (row.StartPositions.Count - 1);
-            row.LoopDistance = rightmostX - row.LeftmostX + spacing;
-
-            if (row.LoopDistance > Mathf.Epsilon)
-            {
-                rows.Add(row);
+                dividerRows.Add(row);
             }
         }
     }
 
-    private void MoveRow(DividerRow row)
+    private void WrapRow(List<Transform> row)
     {
-        float wrappedDistance = Mathf.Repeat(distanceMoved, row.LoopDistance);
+        float screenRight = GetScreenEdgeX(1f);
+        float screenLeft = GetScreenEdgeX(0f);
 
-        for (int i = 0; i < row.Dividers.Count; i++)
+        // Repeat in case a frame hitch carries multiple segments off screen.
+        for (int pass = 0; pass < row.Count; pass++)
         {
-            Transform divider = row.Dividers[i];
+            Transform dividerToWrap = null;
+            Bounds wrappingBounds = default;
+            float furthestRight = float.NegativeInfinity;
 
-            if (divider == null)
+            for (int i = 0; i < row.Count; i++)
             {
-                continue;
+                Transform divider = row[i];
+
+                if (divider == null || !divider.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                Bounds bounds = GetWorldBounds(divider);
+
+                if (bounds.min.x > screenRight + offscreenPadding &&
+                    bounds.min.x > furthestRight)
+                {
+                    dividerToWrap = divider;
+                    wrappingBounds = bounds;
+                    furthestRight = bounds.min.x;
+                }
             }
 
-            Vector3 position = row.StartPositions[i];
-            position.x = row.LeftmostX + Mathf.Repeat(
-                position.x - row.LeftmostX + wrappedDistance,
-                row.LoopDistance);
-            divider.localPosition = position;
+            if (dividerToWrap == null)
+            {
+                break;
+            }
+
+            float leftmostEdge = float.PositiveInfinity;
+
+            for (int i = 0; i < row.Count; i++)
+            {
+                Transform other = row[i];
+
+                if (other == null ||
+                    other == dividerToWrap ||
+                    !other.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                leftmostEdge = Mathf.Min(
+                    leftmostEdge,
+                    GetWorldBounds(other).min.x);
+            }
+
+            float newRightEdge = float.IsPositiveInfinity(leftmostEdge)
+                ? screenLeft - offscreenPadding
+                : leftmostEdge - dividerGap;
+
+            float shift = newRightEdge - wrappingBounds.max.x;
+            dividerToWrap.Translate(shift, 0f, 0f, Space.World);
         }
+    }
+
+    private float GetScreenEdgeX(float viewportX)
+    {
+        float distanceFromCamera =
+            Mathf.Abs(transform.position.z - targetCamera.transform.position.z);
+
+        return targetCamera.ViewportToWorldPoint(
+            new Vector3(viewportX, 0.5f, distanceFromCamera)).x;
+    }
+
+    private static Bounds GetWorldBounds(Transform target)
+    {
+        Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+
+        if (renderers.Length == 0)
+        {
+            return new Bounds(target.position, Vector3.zero);
+        }
+
+        Bounds bounds = renderers[0].bounds;
+
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            bounds.Encapsulate(renderers[i].bounds);
+        }
+
+        return bounds;
     }
 }
