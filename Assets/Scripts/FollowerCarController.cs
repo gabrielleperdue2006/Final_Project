@@ -40,7 +40,7 @@ public sealed class FollowerCarController : MonoBehaviour
     [Tooltip("How quickly both crashed cars fall backward off-screen.")]
     [Min(0f)] public float crashFallBackSpeed = 4f;
 
-    [Tooltip("Seconds of slowed driving required for the follower to recover.")]
+    [Tooltip("How many seconds the follower remains in recovery.")]
     [Min(0f)] public float recoveryTime = 10f;
 
     [Tooltip("How long the traffic car stays hidden before respawning.")]
@@ -61,6 +61,7 @@ public sealed class FollowerCarController : MonoBehaviour
     private bool fallingBackAfterCrash;
     private bool waitingToCatchUp;
     private float recoveryElapsed;
+    private float recoveryCatchUpElapsed;
     private float recoveryStartX;
     private LoopingCar crashedTrafficCar;
     private SpriteRenderer collisionEffect;
@@ -156,43 +157,40 @@ public sealed class FollowerCarController : MonoBehaviour
             fallingBackAfterCrash = false;
             waitingToCatchUp = true;
             recoveryElapsed = 0f;
+            recoveryCatchUpElapsed = 0f;
             recoveryStartX = transform.position.x;
         }
     }
 
     private void UpdateCrashCatchUp()
     {
-        if (player.CurrentSpeed > player.slowedSpeed + 0.01f)
-        {
-            return;
-        }
-
         recoveryElapsed += Time.deltaTime;
-        float recoveryProgress = recoveryTime > 0f
-            ? Mathf.Clamp01(recoveryElapsed / recoveryTime)
-            : 1f;
-        float smoothProgress = Mathf.SmoothStep(
-            0f,
-            1f,
-            recoveryProgress);
-
         targetLane = FindClosestLane(player.transform.position.y);
         Vector3 targetPosition = new Vector3(
             player.transform.position.x - currentFollowDistance,
             player.laneYPositions[targetLane],
             transform.position.z);
         Vector3 position = transform.position;
-        position.x = Mathf.Lerp(
-            recoveryStartX,
-            targetPosition.x,
-            smoothProgress);
+
+        if (player.CurrentSpeed <= player.slowedSpeed + 0.01f)
+        {
+            recoveryCatchUpElapsed += Time.deltaTime;
+            float catchUpProgress = recoveryTime > 0f
+                ? Mathf.Clamp01(recoveryCatchUpElapsed / recoveryTime)
+                : 1f;
+            position.x = Mathf.Lerp(
+                recoveryStartX,
+                targetPosition.x,
+                Mathf.SmoothStep(0f, 1f, catchUpProgress));
+        }
+
         position.y = Mathf.MoveTowards(
             position.y,
             targetPosition.y,
             laneChangeSpeed * Time.deltaTime);
         transform.position = position;
 
-        if (recoveryProgress >= 1f)
+        if (recoveryTime <= 0f || recoveryElapsed >= recoveryTime)
         {
             waitingToCatchUp = false;
             crashedTrafficCar = null;
@@ -337,6 +335,9 @@ public sealed class FollowerCarController : MonoBehaviour
         body.gravityScale = 0f;
         body.constraints = RigidbodyConstraints2D.FreezeRotation;
 
+        EnableTrafficCollisions("SlowCars");
+        EnableTrafficCollisions("FastCars");
+
         BoxCollider2D collisionBox = GetComponent<BoxCollider2D>();
 
         if (collisionBox == null)
@@ -353,6 +354,19 @@ public sealed class FollowerCarController : MonoBehaviour
         }
 
         collisionBox.isTrigger = true;
+    }
+
+    private void EnableTrafficCollisions(string trafficLayerName)
+    {
+        int trafficLayer = LayerMask.NameToLayer(trafficLayerName);
+
+        if (trafficLayer >= 0)
+        {
+            Physics2D.IgnoreLayerCollision(
+                gameObject.layer,
+                trafficLayer,
+                false);
+        }
     }
 
     private float GetDesiredFollowDistance()
