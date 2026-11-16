@@ -145,8 +145,8 @@ Transform:
   m_GameObject: {fileID: 65397929}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.2313, y: 2.95, z: 0}
-  m_LocalScale: {x: 8.192762, y: 1, z: 1}
+  m_LocalPosition: {x: 0.0119, y: 2.95, z: 0}
+  m_LocalScale: {x: 8.807865, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1277416535}
@@ -237,7 +237,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0, y: 2.95, z: 0}
-  m_LocalScale: {x: 8.095478, y: 1, z: 1}
+  m_LocalScale: {x: 8.810029, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2090514981}
@@ -411,9 +411,11 @@ MonoBehaviour:
   slowedSpeed: 1.5
   laneChangeSpeed: 8
   laneYPositions:
+  - -6
   - -4
   - -1.5
   laneScales:
+  - 1.35
   - 1.22
   - 1
   scaleChangeSpeed: 3
@@ -601,8 +603,8 @@ Transform:
   m_GameObject: {fileID: 370082578}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.1156, y: 2.95, z: 0}
-  m_LocalScale: {x: 8.265531, y: 1, z: 1}
+  m_LocalPosition: {x: -0.0412, y: 2.95, z: 0}
+  m_LocalScale: {x: 8.800935, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1473005422}
@@ -1411,8 +1413,8 @@ Transform:
   m_GameObject: {fileID: 1057347435}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: 0.0386, y: 0, z: 0}
-  m_LocalScale: {x: 8.168016, y: 1, z: 1}
+  m_LocalPosition: {x: -0.0554, y: 0, z: 0}
+  m_LocalScale: {x: 8.8624115, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 180817522}
@@ -1539,8 +1541,8 @@ Transform:
   m_GameObject: {fileID: 1134770229}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: -0.0385, y: 0, z: 0}
-  m_LocalScale: {x: 8.119548, y: 1, z: 1}
+  m_LocalPosition: {x: 0.1183, y: 0, z: 0}
+  m_LocalScale: {x: 8.892864, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1162593633}
@@ -1631,7 +1633,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.0386, y: 2.95, z: 0}
-  m_LocalScale: {x: 8.168248, y: 1, z: 1}
+  m_LocalScale: {x: 8.843269, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1162593633}
@@ -1867,8 +1869,8 @@ Transform:
   m_GameObject: {fileID: 1275119322}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.0771, y: 2.95, z: 0}
-  m_LocalScale: {x: 8.192593, y: 1, z: 1}
+  m_LocalPosition: {x: -0.0483, y: 2.95, z: 0}
+  m_LocalScale: {x: 8.866813, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 180817522}
@@ -2014,8 +2016,8 @@ Transform:
   m_GameObject: {fileID: 1278732337}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: -0.0386, y: 0, z: 0}
-  m_LocalScale: {x: 8.168248, y: 1, z: 1}
+  m_LocalPosition: {x: 0.0554, y: 0, z: 0}
+  m_LocalScale: {x: 8.862771, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1473005422}
@@ -2267,6 +2269,7 @@ MonoBehaviour:
   slowCarPrefab: {fileID: 3114364139509586936, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
   startingX: 12
   spawnY: -6
+  trafficLayerName: SlowCarsBottom
   canSpawn: 1
   minimumCarsInScene: 1
   maximumCarsInScene: 3
@@ -2316,8 +2319,8 @@ Transform:
   m_GameObject: {fileID: 1697676875}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 8.095478, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 8.849763, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2090514981}
@@ -2407,8 +2410,8 @@ Transform:
   m_GameObject: {fileID: 1698765932}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: 0.077, y: 0, z: 0}
-  m_LocalScale: {x: 8.241552, y: 1, z: 1}
+  m_LocalPosition: {x: -0.0797, y: 0, z: 0}
+  m_LocalScale: {x: 8.817117, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1277416535}
@@ -2723,6 +2726,7 @@ MonoBehaviour:
   slowCarPrefab: {fileID: 3114364139509586936, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
   startingX: 12
   spawnY: -4
+  trafficLayerName: SlowCars
   canSpawn: 1
   minimumCarsInScene: 1
   maximumCarsInScene: 3
@@ -3033,7 +3037,7 @@ MonoBehaviour:
   collisionSprite: {fileID: -4024532911248887498, guid: 7ffa1f3daa69b400b8c101432768d154, type: 3}
   collisionEffectDuration: 0.5
   collisionEffectScale: 0.7
-  slowCarSpawner: {fileID: 1909475402}
+  slowCarSpawners: []
   fastCarSpawner: {fileID: 1909475302}
 --- !u!1 &1909475800
 GameObject:

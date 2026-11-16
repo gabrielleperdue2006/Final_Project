@@ -54,7 +54,7 @@ public sealed class FollowerCarController : MonoBehaviour
     [SerializeField, Min(0f)] private float collisionEffectScale = 0.7f;
 
     [Header("Warning Detection")]
-    [SerializeField] private SlowCarSpawner slowCarSpawner;
+    [SerializeField] private SlowCarSpawner[] slowCarSpawners;
     [SerializeField] private FastCarSpawner fastCarSpawner;
 
     private int targetLane;
@@ -140,34 +140,21 @@ public sealed class FollowerCarController : MonoBehaviour
 
     private bool TryReactToTrafficWarnings()
     {
-        if (slowCarSpawner == null || fastCarSpawner == null)
+        if ((slowCarSpawners == null || slowCarSpawners.Length == 0) ||
+            fastCarSpawner == null)
         {
             FindWarningSources();
         }
 
-        bool slowWarning =
-            slowCarSpawner != null && slowCarSpawner.WarningActive;
-        bool fastWarning =
-            fastCarSpawner != null && fastCarSpawner.WarningActive;
+        bool anyWarningActive = HasActiveSlowWarning() ||
+            (fastCarSpawner != null && fastCarSpawner.WarningActive);
 
-        if (!slowWarning && !fastWarning)
+        if (!anyWarningActive)
         {
             return false;
         }
 
-        int slowWarningLane = slowCarSpawner != null
-            ? FindClosestLane(slowCarSpawner.spawnY)
-            : -1;
-        int fastWarningLane = fastCarSpawner != null
-            ? FindClosestLane(fastCarSpawner.spawnY)
-            : -1;
-
-        if (!IsLaneWarned(
-                targetLane,
-                slowWarning,
-                slowWarningLane,
-                fastWarning,
-                fastWarningLane))
+        if (!IsLaneWarned(targetLane))
         {
             nextDecisionTime = Time.time + warningLaneHoldDuration;
             return true;
@@ -178,12 +165,7 @@ public sealed class FollowerCarController : MonoBehaviour
 
         for (int i = 0; i < player.laneYPositions.Length; i++)
         {
-            if (IsLaneWarned(
-                    i,
-                    slowWarning,
-                    slowWarningLane,
-                    fastWarning,
-                    fastWarningLane))
+            if (IsLaneWarned(i))
             {
                 continue;
             }
@@ -207,15 +189,51 @@ public sealed class FollowerCarController : MonoBehaviour
         return true;
     }
 
-    private static bool IsLaneWarned(
-        int lane,
-        bool slowWarning,
-        int slowWarningLane,
-        bool fastWarning,
-        int fastWarningLane)
+    private bool HasActiveSlowWarning()
     {
-        return (slowWarning && lane == slowWarningLane) ||
-               (fastWarning && lane == fastWarningLane);
+        if (slowCarSpawners == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < slowCarSpawners.Length; i++)
+        {
+            if (slowCarSpawners[i] != null && slowCarSpawners[i].WarningActive)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsLaneWarned(int lane)
+    {
+        if (fastCarSpawner != null &&
+            fastCarSpawner.WarningActive &&
+            lane == FindClosestLane(fastCarSpawner.spawnY))
+        {
+            return true;
+        }
+
+        if (slowCarSpawners == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < slowCarSpawners.Length; i++)
+        {
+            SlowCarSpawner spawner = slowCarSpawners[i];
+
+            if (spawner != null &&
+                spawner.WarningActive &&
+                lane == FindClosestLane(spawner.spawnY))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void UpdateCrashCatchUp()
@@ -395,6 +413,7 @@ public sealed class FollowerCarController : MonoBehaviour
         body.constraints = RigidbodyConstraints2D.FreezeRotation;
 
         EnableTrafficCollisions("SlowCars");
+        EnableTrafficCollisions("SlowCarsBottom");
         EnableTrafficCollisions("FastCars");
 
         BoxCollider2D collisionBox = GetComponent<BoxCollider2D>();
@@ -540,9 +559,10 @@ public sealed class FollowerCarController : MonoBehaviour
 
     private void FindWarningSources()
     {
-        if (slowCarSpawner == null)
+        if (slowCarSpawners == null || slowCarSpawners.Length == 0)
         {
-            slowCarSpawner = FindFirstObjectByType<SlowCarSpawner>();
+            slowCarSpawners =
+                FindObjectsByType<SlowCarSpawner>(FindObjectsSortMode.None);
         }
 
         if (fastCarSpawner == null)
