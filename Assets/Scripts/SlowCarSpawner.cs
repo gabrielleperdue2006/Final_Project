@@ -11,6 +11,8 @@ public sealed class SlowCarSpawner : MonoBehaviour
     [SerializeField] private float startingX = 12f;
     [Tooltip("Y position used for every spawned slow car.")]
     public float spawnY = -4f;
+    [Tooltip("Fixed base speed applied to every spawned slow car.")]
+    public float carSpeed = -2.5f;
     [Tooltip("Unity layer assigned to cars from this spawner.")]
     public string trafficLayerName = "SlowCars";
     [Tooltip("Controls whether this spawner is currently allowed to spawn cars.")]
@@ -190,8 +192,28 @@ public sealed class SlowCarSpawner : MonoBehaviour
             slowCarPrefab,
             spawnPosition,
             slowCarPrefab.transform.rotation);
+        ApplyFixedSpeed(spawnedCar);
         ApplyTrafficLayer(spawnedCar);
         return spawnedCar;
+    }
+
+    private void ApplyFixedSpeed(GameObject spawnedCar)
+    {
+        if (spawnedCar == null)
+        {
+            return;
+        }
+
+        LoopingCar loopingCar = spawnedCar.GetComponent<LoopingCar>();
+
+        if (loopingCar == null)
+        {
+            return;
+        }
+
+        loopingCar.carSpeed = carSpeed;
+        loopingCar.SetAffectedByPlayerSpeed(true);
+        loopingCar.SetOppositePlayerSpeedResponse(false);
     }
 
     private void ApplyTrafficLayer(GameObject spawnedCar)

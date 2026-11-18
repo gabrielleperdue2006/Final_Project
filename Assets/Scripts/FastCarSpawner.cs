@@ -11,6 +11,8 @@ public sealed class FastCarSpawner : MonoBehaviour
     [SerializeField] private float startingX = -12f;
     [Tooltip("Y position used for every spawned fast car.")]
     public float spawnY = -1.5f;
+    [Tooltip("Fixed base speed applied to every spawned fast car.")]
+    public float carSpeed = 20f;
     [Tooltip("Minimum desired number of fast cars in the scene.")]
     [SerializeField, Min(0)] private int minimumCarsInScene = 1;
     [Tooltip("Maximum allowed number of fast cars in the scene.")]
@@ -139,7 +141,30 @@ public sealed class FastCarSpawner : MonoBehaviour
         Vector3 spawnPosition =
             new Vector3(startingX, spawnY, prefabPosition.z);
 
-        Instantiate(fastCarPrefab, spawnPosition, fastCarPrefab.transform.rotation);
+        GameObject spawnedCar = Instantiate(
+            fastCarPrefab,
+            spawnPosition,
+            fastCarPrefab.transform.rotation);
+        ApplyFixedSpeed(spawnedCar);
+    }
+
+    private void ApplyFixedSpeed(GameObject spawnedCar)
+    {
+        if (spawnedCar == null)
+        {
+            return;
+        }
+
+        LoopingCar loopingCar = spawnedCar.GetComponent<LoopingCar>();
+
+        if (loopingCar == null)
+        {
+            return;
+        }
+
+        loopingCar.carSpeed = carSpeed;
+        loopingCar.SetAffectedByPlayerSpeed(true);
+        loopingCar.SetOppositePlayerSpeedResponse(true);
     }
 
     public void SetTargetCarCount(int carCount)

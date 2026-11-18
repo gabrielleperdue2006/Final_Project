@@ -10,13 +10,28 @@ public sealed class LoopingCar : MonoBehaviour
     [Tooltip("Horizontal movement speed in world units per second. Use a negative value to move left.")]
     public float carSpeed = 5f;
 
-    [Tooltip("Increase this car's movement while the player is speeding up.")]
+    [Tooltip("Change this car's movement with the player's speed.")]
     [SerializeField] private bool affectedByPlayerSpeed;
+
+    [Tooltip(
+        "When enabled with player-speed response, this car speeds up as the " +
+        "player slows down and slows down as the player speeds up.")]
+    [SerializeField] private bool oppositePlayerSpeedResponse;
 
     public void SetAffectedByPlayerSpeed(bool isAffected)
     {
         affectedByPlayerSpeed = isAffected;
+        RefreshPlayerReference();
+    }
 
+    public void SetOppositePlayerSpeedResponse(bool invertWithPlayer)
+    {
+        oppositePlayerSpeedResponse = invertWithPlayer;
+        RefreshPlayerReference();
+    }
+
+    private void RefreshPlayerReference()
+    {
         if (affectedByPlayerSpeed)
         {
             if (player == null)
@@ -112,8 +127,7 @@ public sealed class LoopingCar : MonoBehaviour
             return;
         }
 
-        float speedMultiplier =
-            affectedByPlayerSpeed && player != null ? player.SpeedMultiplier : 1f;
+        float speedMultiplier = GetPlayerSpeedFactor();
 
         transform.Translate(
             carSpeed * speedMultiplier * Time.deltaTime,
@@ -128,6 +142,24 @@ public sealed class LoopingCar : MonoBehaviour
         }
 
         WrapAtScreenEdge();
+    }
+
+    private float GetPlayerSpeedFactor()
+    {
+        if (!affectedByPlayerSpeed || player == null)
+        {
+            return 1f;
+        }
+
+        float playerMultiplier = player.SpeedMultiplier;
+
+        if (!oppositePlayerSpeedResponse)
+        {
+            return playerMultiplier;
+        }
+
+        // Fast cars: player slowing down makes them appear faster.
+        return playerMultiplier > 0.01f ? 1f / playerMultiplier : 1f;
     }
 
     public void RespawnAtBeginning(float respawnDelay)

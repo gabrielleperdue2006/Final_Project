@@ -3075,6 +3075,7 @@ MonoBehaviour:
   fastCarPrefab: {fileID: 3114364139509586936, guid: db1b1a7fc17994852821f437467fa5a4, type: 3}
   startingX: -12
   spawnY: -1.5
+  carSpeed: 20
   minimumCarsInScene: 1
   maximumCarsInScene: 3
   minimumCarSpacing: 8
@@ -3130,6 +3131,7 @@ MonoBehaviour:
   slowCarPrefab: {fileID: 3114364139509586936, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
   startingX: 12
   spawnY: -6
+  carSpeed: -0.5
   trafficLayerName: SlowCars
   canSpawn: 1
   minimumCarsInScene: 1
@@ -3540,6 +3542,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 658219414761310679, guid: c08222067415446859cdae23c769ab07, type: 3}
       propertyPath: affectedByPlayerSpeed
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 658219414761310679, guid: c08222067415446859cdae23c769ab07, type: 3}
+      propertyPath: oppositePlayerSpeedResponse
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4350033204292461728, guid: c08222067415446859cdae23c769ab07, type: 3}

@@ -191,8 +191,10 @@ public sealed class AverageCarSpawner : MonoBehaviour
             return;
         }
 
+        // Keep the base speed fixed; only scale it with the player.
         loopingCar.carSpeed = carSpeed;
-        loopingCar.SetAffectedByPlayerSpeed(false);
+        loopingCar.SetAffectedByPlayerSpeed(true);
+        loopingCar.SetOppositePlayerSpeedResponse(false);
     }
 
     private void ApplyTrafficLayer(GameObject spawnedCar)
