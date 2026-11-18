@@ -2731,8 +2731,8 @@ MonoBehaviour:
   minimumCarsInScene: 1
   maximumCarsInScene: 3
   minimumCarSpacing: 8
-  minimumSpawnDelay: 2
-  maximumSpawnDelay: 5
+  minimumSpawnDelay: 1
+  maximumSpawnDelay: 3
   warningIcon: {fileID: 1909475602}
   warningTime: 1
 --- !u!1 &1909475500
