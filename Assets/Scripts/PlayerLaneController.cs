@@ -23,11 +23,11 @@ public sealed class PlayerLaneController : MonoBehaviour
     public float laneChangeSpeed = 8f;
 
     [Tooltip("Lane Y positions, ordered from bottom to top.")]
-    public float[] laneYPositions = { -6f, -4f, -1.5f };
+    public float[] laneYPositions = { -6f, -3.5f, -1.5f };
 
     [Header("Lane Appearance")]
     [Tooltip("Player scale in each lane. Lower lanes are larger.")]
-    public float[] laneScales = { 1.35f, 1.22f, 1f };
+    public float[] laneScales = { 1.35f, 1.18f, 1f };
 
     [Tooltip("How quickly the player changes size between lanes.")]
     [Min(0f)] public float scaleChangeSpeed = 3f;
@@ -42,7 +42,7 @@ public sealed class PlayerLaneController : MonoBehaviour
     private Vector3 baseScale;
     private int fastCarsLayer;
     private int slowCarsLayer;
-    private int slowCarsBottomLayer;
+    private int averageCarsLayer;
     private int playerCarLayer;
     private int collisionLaneState = int.MinValue;
 
@@ -128,7 +128,7 @@ public sealed class PlayerLaneController : MonoBehaviour
     {
         fastCarsLayer = LayerMask.NameToLayer("FastCars");
         slowCarsLayer = LayerMask.NameToLayer("SlowCars");
-        slowCarsBottomLayer = LayerMask.NameToLayer("SlowCarsBottom");
+        averageCarsLayer = LayerMask.NameToLayer("AverageCars");
         playerCarLayer = LayerMask.NameToLayer("PlayerCar");
 
         if (playerCarLayer >= 0)
@@ -176,13 +176,13 @@ public sealed class PlayerLaneController : MonoBehaviour
 
         collisionLaneState = newState;
 
-        // Lane 0 = Y -6 (SlowCarsBottom), lane 1 = Y -4 (SlowCars),
+        // Lane 0 = Y -6 (SlowCars), lane 1 = Y -3.5 (AverageCars),
         // lane 2 = Y -1.5 (FastCars). Ignore traffic in every other lane.
         SetTrafficLayerIgnored(
-            slowCarsBottomLayer,
+            slowCarsLayer,
             isSwitchingLanes || currentLane != 0);
         SetTrafficLayerIgnored(
-            slowCarsLayer,
+            averageCarsLayer,
             isSwitchingLanes || currentLane != 1);
         SetTrafficLayerIgnored(
             fastCarsLayer,
@@ -240,6 +240,14 @@ public sealed class PlayerLaneController : MonoBehaviour
         for (int i = 0; i < slowSpawners.Length; i++)
         {
             slowSpawners[i].enabled = false;
+        }
+
+        AverageCarSpawner[] averageSpawners =
+            FindObjectsByType<AverageCarSpawner>(FindObjectsSortMode.None);
+
+        for (int i = 0; i < averageSpawners.Length; i++)
+        {
+            averageSpawners[i].enabled = false;
         }
     }
 

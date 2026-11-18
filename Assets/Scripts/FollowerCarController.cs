@@ -413,7 +413,7 @@ public sealed class FollowerCarController : MonoBehaviour
         body.constraints = RigidbodyConstraints2D.FreezeRotation;
 
         EnableTrafficCollisions("SlowCars");
-        EnableTrafficCollisions("SlowCarsBottom");
+        EnableTrafficCollisions("AverageCars");
         EnableTrafficCollisions("FastCars");
 
         BoxCollider2D collisionBox = GetComponent<BoxCollider2D>();

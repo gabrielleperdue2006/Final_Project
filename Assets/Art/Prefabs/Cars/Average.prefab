@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4350033204292461728}
   - component: {fileID: 7423170856310114114}
+  - component: {fileID: 658219414761310679}
   m_Layer: 0
   m_Name: Average
   m_TagString: Untagged
@@ -91,3 +92,23 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &658219414761310679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9122257326829348532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e54952667f64f7caa63702f91fcfc1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LoopingCar
+  carSpeed: -8
+  affectedByPlayerSpeed: 1
+  loopMovement: 0
+  offscreenPadding: 0.1
+  targetCamera: {fileID: 0}
+  useFixedLoopPoints: 1
+  leftLoopX: -12
+  rightLoopX: 12
