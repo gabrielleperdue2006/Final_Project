@@ -2067,6 +2067,7 @@ MonoBehaviour:
   averageCarPrefab: {fileID: 9122257326829348532, guid: c08222067415446859cdae23c769ab07, type: 3}
   startingX: 12
   spawnY: -3.5
+  carSpeed: -2
   trafficLayerName: AverageCars
   canSpawn: 1
   minimumCarsInScene: 1
@@ -3539,7 +3540,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 658219414761310679, guid: c08222067415446859cdae23c769ab07, type: 3}
       propertyPath: affectedByPlayerSpeed
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4350033204292461728, guid: c08222067415446859cdae23c769ab07, type: 3}
       propertyPath: m_LocalPosition.x

@@ -11,6 +11,8 @@ public sealed class AverageCarSpawner : MonoBehaviour
     [SerializeField] private float startingX = 12f;
     [Tooltip("Y position used for every spawned average car.")]
     public float spawnY = -3.5f;
+    [Tooltip("Fixed horizontal speed applied to every spawned average car.")]
+    public float carSpeed = -2f;
     [Tooltip("Unity layer assigned to cars from this spawner.")]
     public string trafficLayerName = "AverageCars";
     [Tooltip("Controls whether this spawner is currently allowed to spawn cars.")]
@@ -170,8 +172,27 @@ public sealed class AverageCarSpawner : MonoBehaviour
             averageCarPrefab,
             spawnPosition,
             averageCarPrefab.transform.rotation);
+        ApplyFixedSpeed(spawnedCar);
         ApplyTrafficLayer(spawnedCar);
         return spawnedCar;
+    }
+
+    private void ApplyFixedSpeed(GameObject spawnedCar)
+    {
+        if (spawnedCar == null)
+        {
+            return;
+        }
+
+        LoopingCar loopingCar = spawnedCar.GetComponent<LoopingCar>();
+
+        if (loopingCar == null)
+        {
+            return;
+        }
+
+        loopingCar.carSpeed = carSpeed;
+        loopingCar.SetAffectedByPlayerSpeed(false);
     }
 
     private void ApplyTrafficLayer(GameObject spawnedCar)

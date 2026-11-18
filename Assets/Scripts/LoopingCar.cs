@@ -13,6 +13,23 @@ public sealed class LoopingCar : MonoBehaviour
     [Tooltip("Increase this car's movement while the player is speeding up.")]
     [SerializeField] private bool affectedByPlayerSpeed;
 
+    public void SetAffectedByPlayerSpeed(bool isAffected)
+    {
+        affectedByPlayerSpeed = isAffected;
+
+        if (affectedByPlayerSpeed)
+        {
+            if (player == null)
+            {
+                player = FindFirstObjectByType<PlayerLaneController>();
+            }
+        }
+        else
+        {
+            player = null;
+        }
+    }
+
     [Tooltip("When disabled, the car is removed after reaching the opposite endpoint.")]
     public bool loopMovement = true;
 
