@@ -10,6 +10,13 @@ public sealed class LoopingCar : MonoBehaviour
     [Tooltip("Horizontal movement speed in world units per second. Use a negative value to move left.")]
     public float carSpeed = 5f;
 
+    [Header("Speed Change")]
+    [Tooltip("How quickly this car speeds up toward a faster target speed.")]
+    [Min(0f)] public float acceleration = 6f;
+
+    [Tooltip("How quickly this car slows down toward a slower target speed.")]
+    [Min(0f)] public float deceleration = 8f;
+
     [Tooltip("Change this car's movement with the player's speed.")]
     [SerializeField] private bool affectedByPlayerSpeed;
 
@@ -28,6 +35,12 @@ public sealed class LoopingCar : MonoBehaviour
     {
         oppositePlayerSpeedResponse = invertWithPlayer;
         RefreshPlayerReference();
+    }
+
+    public void SetBaseSpeed(float speed)
+    {
+        carSpeed = speed;
+        currentAppliedSpeed = carSpeed * GetPlayerSpeedFactor();
     }
 
     private void RefreshPlayerReference()
@@ -59,10 +72,12 @@ public sealed class LoopingCar : MonoBehaviour
     private float repeatedSpriteSpacing;
     private PlayerLaneController player;
     private bool respawning;
+    private float currentAppliedSpeed;
 
     private void Awake()
     {
         ConfigureCollision();
+        currentAppliedSpeed = carSpeed;
 
         if (targetCamera == null)
         {
@@ -122,15 +137,25 @@ public sealed class LoopingCar : MonoBehaviour
             player = FindFirstObjectByType<PlayerLaneController>();
         }
 
-        if (targetCamera == null || Mathf.Approximately(carSpeed, 0f))
+        if (targetCamera == null ||
+            (Mathf.Approximately(carSpeed, 0f) &&
+             Mathf.Approximately(currentAppliedSpeed, 0f)))
         {
             return;
         }
 
-        float speedMultiplier = GetPlayerSpeedFactor();
+        float targetSpeed = carSpeed * GetPlayerSpeedFactor();
+        bool speedingUp =
+            Mathf.Abs(targetSpeed) > Mathf.Abs(currentAppliedSpeed);
+        float speedChangeRate = speedingUp ? acceleration : deceleration;
+
+        currentAppliedSpeed = Mathf.MoveTowards(
+            currentAppliedSpeed,
+            targetSpeed,
+            speedChangeRate * Time.deltaTime);
 
         transform.Translate(
-            carSpeed * speedMultiplier * Time.deltaTime,
+            currentAppliedSpeed * Time.deltaTime,
             0f,
             0f,
             Space.World);

@@ -409,6 +409,8 @@ MonoBehaviour:
   defaultSpeed: 3
   boostedSpeed: 15
   slowedSpeed: 1.5
+  acceleration: 8
+  deceleration: 10
   laneChangeSpeed: 8
   laneYPositions:
   - -6
@@ -2067,7 +2069,9 @@ MonoBehaviour:
   averageCarPrefab: {fileID: 9122257326829348532, guid: c08222067415446859cdae23c769ab07, type: 3}
   startingX: 12
   spawnY: -3.5
-  carSpeed: -2
+  carSpeed: -0.5
+  acceleration: 6
+  deceleration: 8
   trafficLayerName: AverageCars
   canSpawn: 1
   minimumCarsInScene: 1
@@ -2972,6 +2976,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Fast
       objectReference: {fileID: 0}
+    - target: {fileID: 7684991244197066157, guid: db1b1a7fc17994852821f437467fa5a4, type: 3}
+      propertyPath: carSpeed
+      value: 30
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3076,6 +3084,8 @@ MonoBehaviour:
   startingX: -12
   spawnY: -1.5
   carSpeed: 20
+  acceleration: 10
+  deceleration: 12
   minimumCarsInScene: 1
   maximumCarsInScene: 3
   minimumCarSpacing: 8
@@ -3131,7 +3141,9 @@ MonoBehaviour:
   slowCarPrefab: {fileID: 3114364139509586936, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
   startingX: 12
   spawnY: -6
-  carSpeed: -0.5
+  carSpeed: -2
+  acceleration: 4
+  deceleration: 6
   trafficLayerName: SlowCars
   canSpawn: 1
   minimumCarsInScene: 1

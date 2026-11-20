@@ -13,6 +13,10 @@ public sealed class SlowCarSpawner : MonoBehaviour
     public float spawnY = -4f;
     [Tooltip("Fixed base speed applied to every spawned slow car.")]
     public float carSpeed = -2.5f;
+    [Tooltip("How quickly spawned slow cars speed up.")]
+    [Min(0f)] public float acceleration = 4f;
+    [Tooltip("How quickly spawned slow cars slow down.")]
+    [Min(0f)] public float deceleration = 6f;
     [Tooltip("Unity layer assigned to cars from this spawner.")]
     public string trafficLayerName = "SlowCars";
     [Tooltip("Controls whether this spawner is currently allowed to spawn cars.")]
@@ -211,9 +215,11 @@ public sealed class SlowCarSpawner : MonoBehaviour
             return;
         }
 
-        loopingCar.carSpeed = carSpeed;
+        loopingCar.acceleration = acceleration;
+        loopingCar.deceleration = deceleration;
         loopingCar.SetAffectedByPlayerSpeed(true);
         loopingCar.SetOppositePlayerSpeedResponse(false);
+        loopingCar.SetBaseSpeed(carSpeed);
     }
 
     private void ApplyTrafficLayer(GameObject spawnedCar)

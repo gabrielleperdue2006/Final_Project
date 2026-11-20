@@ -13,6 +13,10 @@ public sealed class FastCarSpawner : MonoBehaviour
     public float spawnY = -1.5f;
     [Tooltip("Fixed base speed applied to every spawned fast car.")]
     public float carSpeed = 20f;
+    [Tooltip("How quickly spawned fast cars speed up.")]
+    [Min(0f)] public float acceleration = 10f;
+    [Tooltip("How quickly spawned fast cars slow down.")]
+    [Min(0f)] public float deceleration = 12f;
     [Tooltip("Minimum desired number of fast cars in the scene.")]
     [SerializeField, Min(0)] private int minimumCarsInScene = 1;
     [Tooltip("Maximum allowed number of fast cars in the scene.")]
@@ -162,9 +166,11 @@ public sealed class FastCarSpawner : MonoBehaviour
             return;
         }
 
-        loopingCar.carSpeed = carSpeed;
+        loopingCar.acceleration = acceleration;
+        loopingCar.deceleration = deceleration;
         loopingCar.SetAffectedByPlayerSpeed(true);
         loopingCar.SetOppositePlayerSpeedResponse(true);
+        loopingCar.SetBaseSpeed(carSpeed);
     }
 
     public void SetTargetCarCount(int carCount)

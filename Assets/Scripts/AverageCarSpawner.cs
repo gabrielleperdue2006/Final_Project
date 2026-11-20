@@ -13,6 +13,10 @@ public sealed class AverageCarSpawner : MonoBehaviour
     public float spawnY = -3.5f;
     [Tooltip("Fixed horizontal speed applied to every spawned average car.")]
     public float carSpeed = -2f;
+    [Tooltip("How quickly spawned average cars speed up.")]
+    [Min(0f)] public float acceleration = 6f;
+    [Tooltip("How quickly spawned average cars slow down.")]
+    [Min(0f)] public float deceleration = 8f;
     [Tooltip("Unity layer assigned to cars from this spawner.")]
     public string trafficLayerName = "AverageCars";
     [Tooltip("Controls whether this spawner is currently allowed to spawn cars.")]
@@ -192,9 +196,11 @@ public sealed class AverageCarSpawner : MonoBehaviour
         }
 
         // Keep the base speed fixed; only scale it with the player.
-        loopingCar.carSpeed = carSpeed;
+        loopingCar.acceleration = acceleration;
+        loopingCar.deceleration = deceleration;
         loopingCar.SetAffectedByPlayerSpeed(true);
         loopingCar.SetOppositePlayerSpeedResponse(false);
+        loopingCar.SetBaseSpeed(carSpeed);
     }
 
     private void ApplyTrafficLayer(GameObject spawnedCar)

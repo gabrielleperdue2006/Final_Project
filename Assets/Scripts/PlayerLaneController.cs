@@ -19,6 +19,13 @@ public sealed class PlayerLaneController : MonoBehaviour
     [Tooltip("Driving speed used while the Left Arrow is held.")]
     [Min(0f)] public float slowedSpeed = 1.5f;
 
+    [Header("Speed Change")]
+    [Tooltip("How quickly the player speeds up toward a faster target speed.")]
+    [Min(0f)] public float acceleration = 8f;
+
+    [Tooltip("How quickly the player slows down toward a slower target speed.")]
+    [Min(0f)] public float deceleration = 10f;
+
     [Tooltip("How quickly the player moves between lanes.")]
     public float laneChangeSpeed = 8f;
 
@@ -273,23 +280,28 @@ public sealed class PlayerLaneController : MonoBehaviour
     private void ReadSpeedInput()
     {
         Keyboard keyboard = Keyboard.current;
+        float targetSpeed = defaultSpeed;
 
-        if (keyboard == null)
+        if (keyboard != null)
         {
-            CurrentSpeed = defaultSpeed;
+            if (keyboard.rightArrowKey.isPressed)
+            {
+                targetSpeed = boostedSpeed;
+            }
+            else if (keyboard.leftArrowKey.isPressed)
+            {
+                targetSpeed = slowedSpeed;
+            }
         }
-        else if (keyboard.rightArrowKey.isPressed)
-        {
-            CurrentSpeed = boostedSpeed;
-        }
-        else if (keyboard.leftArrowKey.isPressed)
-        {
-            CurrentSpeed = slowedSpeed;
-        }
-        else
-        {
-            CurrentSpeed = defaultSpeed;
-        }
+
+        float speedChangeRate = targetSpeed > CurrentSpeed
+            ? acceleration
+            : deceleration;
+
+        CurrentSpeed = Mathf.MoveTowards(
+            CurrentSpeed,
+            targetSpeed,
+            speedChangeRate * Time.deltaTime);
     }
 
     private void MovePlayer()
