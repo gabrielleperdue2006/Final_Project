@@ -46,10 +46,18 @@ public sealed class SkyColorCycle : MonoBehaviour
     public TrafficAmount nighttime2Traffic = new TrafficAmount(5, 5);
 
     [SerializeField] private SlowCarSpawner slowCarSpawner;
+    [SerializeField] private AverageCarSpawner averageCarSpawner;
     [SerializeField] private FastCarSpawner fastCarSpawner;
+
+    [Tooltip("Starting minimum gap between cars.")]
+    [Min(0f)] public float startingCarSpacing = 30f;
+
+    [Tooltip("How much minimum car spacing drops each sky change.")]
+    [Min(0f)] public float carSpacingStep = 5f;
 
     private GameObject[] skyColors;
     private int currentSkyIndex;
+    private float currentCarSpacing;
 
     private IEnumerator Start()
     {
@@ -67,17 +75,24 @@ public sealed class SkyColorCycle : MonoBehaviour
             slowCarSpawner = FindFirstObjectByType<SlowCarSpawner>();
         }
 
+        if (averageCarSpawner == null)
+        {
+            averageCarSpawner = FindFirstObjectByType<AverageCarSpawner>();
+        }
+
         if (fastCarSpawner == null)
         {
             fastCarSpawner = FindFirstObjectByType<FastCarSpawner>();
         }
 
+        currentCarSpacing = startingCarSpacing;
         ShowSky(currentSkyIndex);
 
         while (true)
         {
             yield return new WaitForSeconds(switchInterval);
             currentSkyIndex = (currentSkyIndex + 1) % skyColors.Length;
+            currentCarSpacing = Mathf.Max(0f, currentCarSpacing - carSpacingStep);
             ShowSky(currentSkyIndex);
         }
     }
@@ -92,6 +107,8 @@ public sealed class SkyColorCycle : MonoBehaviour
             }
         }
 
+        ApplyCarSpacing(currentCarSpacing);
+
         if (activeIndex >= 0 && activeIndex < skyColors.Length)
         {
             TrafficAmount traffic = GetTrafficAmount(activeIndex);
@@ -105,6 +122,24 @@ public sealed class SkyColorCycle : MonoBehaviour
             {
                 fastCarSpawner.SetTargetCarCount(traffic.fastCars);
             }
+        }
+    }
+
+    private void ApplyCarSpacing(float spacing)
+    {
+        if (slowCarSpawner != null)
+        {
+            slowCarSpawner.minimumCarSpacing = spacing;
+        }
+
+        if (averageCarSpawner != null)
+        {
+            averageCarSpawner.minimumCarSpacing = spacing;
+        }
+
+        if (fastCarSpawner != null)
+        {
+            fastCarSpawner.minimumCarSpacing = spacing;
         }
     }
 

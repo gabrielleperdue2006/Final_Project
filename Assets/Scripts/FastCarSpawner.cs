@@ -22,7 +22,7 @@ public sealed class FastCarSpawner : MonoBehaviour
     [Tooltip("Maximum allowed number of fast cars in the scene.")]
     [SerializeField, Min(0)] private int maximumCarsInScene = 3;
     [Tooltip("Minimum horizontal distance between a new car and another fast car.")]
-    [Min(0f)] public float minimumCarSpacing = 8f;
+    [Min(0f)] public float minimumCarSpacing = 30f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
     [Header("Warning")]
@@ -56,26 +56,43 @@ public sealed class FastCarSpawner : MonoBehaviour
                 minimumCarsInScene,
                 maximumCarsInScene + 1);
 
-            if (currentCarCount < targetCarCount && HasEnoughSpawnSpace())
+            if (currentCarCount >= targetCarCount ||
+                !HasEnoughSpawnSpace() ||
+                !TryBeginSharedSpawn())
             {
-                if (warningTime > 0f)
-                {
-                    WarningActive = true;
-                    yield return StartCoroutine(BlinkWarning());
-                    WarningActive = false;
-                }
-
-                SetWarningVisible(false);
-                SpawnCar();
+                continue;
             }
+
+            if (warningTime > 0f)
+            {
+                WarningActive = true;
+                yield return StartCoroutine(BlinkWarning());
+                WarningActive = false;
+            }
+
+            SetWarningVisible(false);
+            SpawnCar();
+            EndSharedSpawn();
         }
     }
 
     private void OnDisable()
     {
         StopAllCoroutines();
+        EndSharedSpawn();
         WarningActive = false;
         SetWarningVisible(false);
+    }
+
+    private bool TryBeginSharedSpawn()
+    {
+        TrafficSpawnCoordinator coordinator = TrafficSpawnCoordinator.Instance;
+        return coordinator == null || coordinator.TryBeginSpawn(this);
+    }
+
+    private void EndSharedSpawn()
+    {
+        TrafficSpawnCoordinator.Instance?.EndSpawn(this);
     }
 
     private void SetWarningVisible(bool isVisible)

@@ -2076,7 +2076,7 @@ MonoBehaviour:
   canSpawn: 1
   minimumCarsInScene: 1
   maximumCarsInScene: 3
-  minimumCarSpacing: 8
+  minimumCarSpacing: 30
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
   warningIcon: {fileID: 1805614416}
@@ -3088,7 +3088,7 @@ MonoBehaviour:
   deceleration: 12
   minimumCarsInScene: 1
   maximumCarsInScene: 3
-  minimumCarSpacing: 8
+  minimumCarSpacing: 30
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
   warningIcon: {fileID: 1909475502}
@@ -3148,7 +3148,7 @@ MonoBehaviour:
   canSpawn: 1
   minimumCarsInScene: 1
   maximumCarsInScene: 3
-  minimumCarSpacing: 10
+  minimumCarSpacing: 30
   minimumSpawnDelay: 1
   maximumSpawnDelay: 3
   warningIcon: {fileID: 0}
@@ -3432,7 +3432,10 @@ MonoBehaviour:
     slowCars: 5
     fastCars: 5
   slowCarSpawner: {fileID: 1909475402}
+  averageCarSpawner: {fileID: 1208897293}
   fastCarSpawner: {fileID: 1909475302}
+  startingCarSpacing: 30
+  carSpacingStep: 5
 --- !u!1 &2090514980
 GameObject:
   m_ObjectHideFlags: 0

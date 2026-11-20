@@ -26,7 +26,7 @@ public sealed class AverageCarSpawner : MonoBehaviour
     [Tooltip("Maximum allowed number of average cars in the scene.")]
     [SerializeField, Min(0)] private int maximumCarsInScene = 3;
     [Tooltip("Minimum horizontal distance between a new car and another average car.")]
-    [Min(0f)] public float minimumCarSpacing = 8f;
+    [Min(0f)] public float minimumCarSpacing = 30f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
     [Header("Warning")]
@@ -60,7 +60,8 @@ public sealed class AverageCarSpawner : MonoBehaviour
 
             if (!canSpawn ||
                 currentCarCount >= targetCarCount ||
-                !HasEnoughSpawnSpace())
+                !HasEnoughSpawnSpace() ||
+                !TryBeginSharedSpawn())
             {
                 continue;
             }
@@ -81,6 +82,7 @@ public sealed class AverageCarSpawner : MonoBehaviour
 
             SetWarningVisible(false);
             WarningActive = false;
+            EndSharedSpawn();
         }
     }
 
@@ -98,8 +100,20 @@ public sealed class AverageCarSpawner : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+        EndSharedSpawn();
         WarningActive = false;
         SetWarningVisible(false);
+    }
+
+    private bool TryBeginSharedSpawn()
+    {
+        TrafficSpawnCoordinator coordinator = TrafficSpawnCoordinator.Instance;
+        return coordinator == null || coordinator.TryBeginSpawn(this);
+    }
+
+    private void EndSharedSpawn()
+    {
+        TrafficSpawnCoordinator.Instance?.EndSpawn(this);
     }
 
     private void SetWarningVisible(bool isVisible)
