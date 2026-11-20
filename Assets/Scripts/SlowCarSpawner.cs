@@ -103,6 +103,7 @@ public sealed class SlowCarSpawner : MonoBehaviour
         if (!canSpawn && activeSpawner == this)
         {
             activeSpawner = null;
+            EndSharedSpawn();
             if (WarningActive)
             {
                 SetWarningVisible(false);

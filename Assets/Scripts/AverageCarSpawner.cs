@@ -94,6 +94,7 @@ public sealed class AverageCarSpawner : MonoBehaviour
         {
             SetWarningVisible(false);
             WarningActive = false;
+            EndSharedSpawn();
         }
     }
 
