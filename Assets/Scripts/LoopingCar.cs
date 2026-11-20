@@ -18,12 +18,12 @@ public sealed class LoopingCar : MonoBehaviour
     [Min(0f)] public float deceleration = 8f;
 
     [Tooltip("Change this car's movement with the player's speed.")]
-    [SerializeField] private bool affectedByPlayerSpeed;
+    public bool affectedByPlayerSpeed;
 
     [Tooltip(
         "When enabled with player-speed response, this car speeds up as the " +
         "player slows down and slows down as the player speeds up.")]
-    [SerializeField] private bool oppositePlayerSpeedResponse;
+    public bool oppositePlayerSpeedResponse;
 
     public void SetAffectedByPlayerSpeed(bool isAffected)
     {

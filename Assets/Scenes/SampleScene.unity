@@ -3026,7 +3026,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7684991244197066157, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
       propertyPath: carSpeed
-      value: -0.5
+      value: -2.5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3141,7 +3141,7 @@ MonoBehaviour:
   slowCarPrefab: {fileID: 3114364139509586936, guid: e6dce3e51cb354568a003cb1ba24f3e9, type: 3}
   startingX: 12
   spawnY: -6
-  carSpeed: -2
+  carSpeed: -2.5
   acceleration: 4
   deceleration: 6
   trafficLayerName: SlowCars
@@ -3550,7 +3550,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 658219414761310679, guid: c08222067415446859cdae23c769ab07, type: 3}
       propertyPath: carSpeed
-      value: -2
+      value: -0.5
       objectReference: {fileID: 0}
     - target: {fileID: 658219414761310679, guid: c08222067415446859cdae23c769ab07, type: 3}
       propertyPath: affectedByPlayerSpeed
