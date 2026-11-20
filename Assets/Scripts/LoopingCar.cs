@@ -25,6 +25,11 @@ public sealed class LoopingCar : MonoBehaviour
         "player slows down and slows down as the player speeds up.")]
     public bool oppositePlayerSpeedResponse;
 
+    [Tooltip(
+        "How strongly opposite-response cars react to player speed. " +
+        "0 = ignore player speed, 1 = full invert.")]
+    [Range(0f, 1f)] public float oppositeResponseStrength = 0.85f;
+
     public void SetAffectedByPlayerSpeed(bool isAffected)
     {
         affectedByPlayerSpeed = isAffected;
@@ -176,15 +181,17 @@ public sealed class LoopingCar : MonoBehaviour
             return 1f;
         }
 
-        float playerMultiplier = player.SpeedMultiplier;
+        float playerMultiplier = Mathf.Max(0.01f, player.SpeedMultiplier);
 
         if (!oppositePlayerSpeedResponse)
         {
+            // Slow / average: speed up and slow down with the player.
             return playerMultiplier;
         }
 
-        // Fast cars: player slowing down makes them appear faster.
-        return playerMultiplier > 0.01f ? 1f / playerMultiplier : 1f;
+        // Fast cars: ease off a little when the player accelerates.
+        float fullOpposite = 1f / playerMultiplier;
+        return Mathf.Lerp(1f, fullOpposite, oppositeResponseStrength);
     }
 
     public void RespawnAtBeginning(float respawnDelay)

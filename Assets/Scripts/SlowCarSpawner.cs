@@ -26,7 +26,7 @@ public sealed class SlowCarSpawner : MonoBehaviour
     [Tooltip("Maximum allowed number of slow cars in the scene.")]
     [SerializeField, Min(0)] private int maximumCarsInScene = 3;
     [Tooltip("Minimum horizontal distance between a new car and another slow car.")]
-    [Min(0f)] public float minimumCarSpacing = 30f;
+    [Min(0f)] public float minimumCarSpacing = 45f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
     [Header("Warning")]

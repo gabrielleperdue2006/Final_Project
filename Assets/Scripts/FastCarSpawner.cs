@@ -17,12 +17,16 @@ public sealed class FastCarSpawner : MonoBehaviour
     [Min(0f)] public float acceleration = 10f;
     [Tooltip("How quickly spawned fast cars slow down.")]
     [Min(0f)] public float deceleration = 12f;
+    [Tooltip(
+        "How much fast cars ease off when the player accelerates " +
+        "(0 = none, 1 = full invert).")]
+    [Range(0f, 1f)] public float oppositeResponseStrength = 0.85f;
     [Tooltip("Minimum desired number of fast cars in the scene.")]
     [SerializeField, Min(0)] private int minimumCarsInScene = 1;
     [Tooltip("Maximum allowed number of fast cars in the scene.")]
     [SerializeField, Min(0)] private int maximumCarsInScene = 3;
     [Tooltip("Minimum horizontal distance between a new car and another fast car.")]
-    [Min(0f)] public float minimumCarSpacing = 30f;
+    [Min(0f)] public float minimumCarSpacing = 45f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
     [Header("Warning")]
@@ -185,6 +189,7 @@ public sealed class FastCarSpawner : MonoBehaviour
 
         loopingCar.acceleration = acceleration;
         loopingCar.deceleration = deceleration;
+        loopingCar.oppositeResponseStrength = oppositeResponseStrength;
         loopingCar.SetAffectedByPlayerSpeed(true);
         loopingCar.SetOppositePlayerSpeedResponse(true);
         loopingCar.SetBaseSpeed(carSpeed);

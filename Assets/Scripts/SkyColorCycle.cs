@@ -11,11 +11,13 @@ public sealed class SkyColorCycle : MonoBehaviour
     public struct TrafficAmount
     {
         [Min(0)] public int slowCars;
+        [Min(0)] public int averageCars;
         [Min(0)] public int fastCars;
 
-        public TrafficAmount(int slowCarCount, int fastCarCount)
+        public TrafficAmount(int slowCarCount, int averageCarCount, int fastCarCount)
         {
             slowCars = slowCarCount;
+            averageCars = averageCarCount;
             fastCars = fastCarCount;
         }
     }
@@ -31,29 +33,29 @@ public sealed class SkyColorCycle : MonoBehaviour
 
     [Header("Traffic Per Sky Color")]
     [Tooltip("Cars maintained on-screen during the daytime sky.")]
-    public TrafficAmount daytimeTraffic = new TrafficAmount(1, 1);
+    public TrafficAmount daytimeTraffic = new TrafficAmount(1, 1, 1);
 
     [Tooltip("Cars maintained on-screen during the evening sky.")]
-    public TrafficAmount eveningTraffic = new TrafficAmount(2, 2);
+    public TrafficAmount eveningTraffic = new TrafficAmount(2, 2, 2);
 
     [Tooltip("Cars maintained on-screen during the sunset sky.")]
-    public TrafficAmount sunsetTraffic = new TrafficAmount(3, 3);
+    public TrafficAmount sunsetTraffic = new TrafficAmount(3, 3, 3);
 
     [Tooltip("Cars maintained on-screen during the nighttime sky.")]
-    public TrafficAmount nighttimeTraffic = new TrafficAmount(4, 4);
+    public TrafficAmount nighttimeTraffic = new TrafficAmount(4, 4, 4);
 
     [Tooltip("Cars maintained on-screen during the final nighttime sky.")]
-    public TrafficAmount nighttime2Traffic = new TrafficAmount(5, 5);
+    public TrafficAmount nighttime2Traffic = new TrafficAmount(6, 6, 6);
 
     [SerializeField] private SlowCarSpawner slowCarSpawner;
     [SerializeField] private AverageCarSpawner averageCarSpawner;
     [SerializeField] private FastCarSpawner fastCarSpawner;
 
-    [Tooltip("Starting minimum gap between cars.")]
-    [Min(0f)] public float startingCarSpacing = 30f;
+    [Tooltip("Minimum gap between cars. Higher values give more room to change lanes.")]
+    [Min(0f)] public float startingCarSpacing = 45f;
 
     [Tooltip("How much minimum car spacing drops each sky change.")]
-    [Min(0f)] public float carSpacingStep = 5f;
+    [Min(0f)] public float carSpacingStep = 0f;
 
     private GameObject[] skyColors;
     private int currentSkyIndex;
@@ -118,6 +120,11 @@ public sealed class SkyColorCycle : MonoBehaviour
                 slowCarSpawner.SetTargetCarCount(traffic.slowCars);
             }
 
+            if (averageCarSpawner != null)
+            {
+                averageCarSpawner.SetTargetCarCount(traffic.averageCars);
+            }
+
             if (fastCarSpawner != null)
             {
                 fastCarSpawner.SetTargetCarCount(traffic.fastCars);
@@ -168,11 +175,14 @@ public sealed class SkyColorCycle : MonoBehaviour
         sunsetTraffic = ClampTraffic(sunsetTraffic);
         nighttimeTraffic = ClampTraffic(nighttimeTraffic);
         nighttime2Traffic = ClampTraffic(nighttime2Traffic);
+        startingCarSpacing = Mathf.Max(0f, startingCarSpacing);
+        carSpacingStep = Mathf.Max(0f, carSpacingStep);
     }
 
     private static TrafficAmount ClampTraffic(TrafficAmount traffic)
     {
         traffic.slowCars = Mathf.Max(0, traffic.slowCars);
+        traffic.averageCars = Mathf.Max(0, traffic.averageCars);
         traffic.fastCars = Mathf.Max(0, traffic.fastCars);
         return traffic;
     }

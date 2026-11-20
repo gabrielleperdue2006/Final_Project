@@ -21,10 +21,10 @@ public sealed class PlayerLaneController : MonoBehaviour
 
     [Header("Speed Change")]
     [Tooltip("How quickly the player speeds up toward a faster target speed.")]
-    [Min(0f)] public float acceleration = 8f;
+    [Min(0f)] public float acceleration = 3.5f;
 
     [Tooltip("How quickly the player slows down toward a slower target speed.")]
-    [Min(0f)] public float deceleration = 10f;
+    [Min(0f)] public float deceleration = 4.5f;
 
     [Tooltip("How quickly the player moves between lanes.")]
     public float laneChangeSpeed = 8f;
@@ -294,7 +294,9 @@ public sealed class PlayerLaneController : MonoBehaviour
             }
         }
 
-        float speedChangeRate = targetSpeed > CurrentSpeed
+        // Use acceleration whenever climbing toward a higher target so boost
+        // ramps feel gradual; deceleration only when dropping speed.
+        float speedChangeRate = targetSpeed >= CurrentSpeed
             ? acceleration
             : deceleration;
 

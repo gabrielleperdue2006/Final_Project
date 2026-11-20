@@ -409,8 +409,8 @@ MonoBehaviour:
   defaultSpeed: 3
   boostedSpeed: 15
   slowedSpeed: 1.5
-  acceleration: 8
-  deceleration: 10
+  acceleration: 3.5
+  deceleration: 4.5
   laneChangeSpeed: 8
   laneYPositions:
   - -6
@@ -2069,14 +2069,14 @@ MonoBehaviour:
   averageCarPrefab: {fileID: 9122257326829348532, guid: c08222067415446859cdae23c769ab07, type: 3}
   startingX: 12
   spawnY: -3.5
-  carSpeed: -0.5
-  acceleration: 6
-  deceleration: 8
+  carSpeed: -1.5
+  acceleration: 8
+  deceleration: 10
   trafficLayerName: AverageCars
   canSpawn: 1
   minimumCarsInScene: 1
   maximumCarsInScene: 3
-  minimumCarSpacing: 30
+  minimumCarSpacing: 45
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
   warningIcon: {fileID: 1805614416}
@@ -3088,7 +3088,7 @@ MonoBehaviour:
   deceleration: 12
   minimumCarsInScene: 1
   maximumCarsInScene: 3
-  minimumCarSpacing: 30
+  minimumCarSpacing: 45
   minimumSpawnDelay: 2
   maximumSpawnDelay: 5
   warningIcon: {fileID: 1909475502}
@@ -3148,7 +3148,7 @@ MonoBehaviour:
   canSpawn: 1
   minimumCarsInScene: 1
   maximumCarsInScene: 3
-  minimumCarSpacing: 30
+  minimumCarSpacing: 45
   minimumSpawnDelay: 1
   maximumSpawnDelay: 3
   warningIcon: {fileID: 0}
@@ -3418,24 +3418,29 @@ MonoBehaviour:
   switchInterval: 20
   daytimeTraffic:
     slowCars: 1
+    averageCars: 1
     fastCars: 1
   eveningTraffic:
     slowCars: 2
+    averageCars: 2
     fastCars: 2
   sunsetTraffic:
     slowCars: 3
+    averageCars: 3
     fastCars: 3
   nighttimeTraffic:
     slowCars: 4
+    averageCars: 4
     fastCars: 4
   nighttime2Traffic:
-    slowCars: 5
-    fastCars: 5
+    slowCars: 6
+    averageCars: 6
+    fastCars: 6
   slowCarSpawner: {fileID: 1909475402}
   averageCarSpawner: {fileID: 1208897293}
   fastCarSpawner: {fileID: 1909475302}
-  startingCarSpacing: 30
-  carSpacingStep: 5
+  startingCarSpacing: 45
+  carSpacingStep: 0
 --- !u!1 &2090514980
 GameObject:
   m_ObjectHideFlags: 0
@@ -3553,7 +3558,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 658219414761310679, guid: c08222067415446859cdae23c769ab07, type: 3}
       propertyPath: carSpeed
-      value: -0.5
+      value: -1.5
       objectReference: {fileID: 0}
     - target: {fileID: 658219414761310679, guid: c08222067415446859cdae23c769ab07, type: 3}
       propertyPath: affectedByPlayerSpeed

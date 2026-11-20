@@ -12,11 +12,11 @@ public sealed class AverageCarSpawner : MonoBehaviour
     [Tooltip("Y position used for every spawned average car.")]
     public float spawnY = -3.5f;
     [Tooltip("Fixed horizontal speed applied to every spawned average car.")]
-    public float carSpeed = -0.5f;
+    public float carSpeed = -1.5f;
     [Tooltip("How quickly spawned average cars speed up.")]
-    [Min(0f)] public float acceleration = 6f;
+    [Min(0f)] public float acceleration = 8f;
     [Tooltip("How quickly spawned average cars slow down.")]
-    [Min(0f)] public float deceleration = 8f;
+    [Min(0f)] public float deceleration = 10f;
     [Tooltip("Unity layer assigned to cars from this spawner.")]
     public string trafficLayerName = "AverageCars";
     [Tooltip("Controls whether this spawner is currently allowed to spawn cars.")]
@@ -26,7 +26,7 @@ public sealed class AverageCarSpawner : MonoBehaviour
     [Tooltip("Maximum allowed number of average cars in the scene.")]
     [SerializeField, Min(0)] private int maximumCarsInScene = 3;
     [Tooltip("Minimum horizontal distance between a new car and another average car.")]
-    [Min(0f)] public float minimumCarSpacing = 30f;
+    [Min(0f)] public float minimumCarSpacing = 45f;
     [SerializeField, Min(0.1f)] private float minimumSpawnDelay = 2f;
     [SerializeField, Min(0.1f)] private float maximumSpawnDelay = 5f;
     [Header("Warning")]

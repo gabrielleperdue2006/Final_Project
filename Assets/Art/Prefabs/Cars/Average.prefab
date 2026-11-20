@@ -104,7 +104,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e54952667f64f7caa63702f91fcfc1c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoopingCar
-  carSpeed: -0.5
+  carSpeed: -1.5
+  acceleration: 8
+  deceleration: 10
   affectedByPlayerSpeed: 1
   oppositePlayerSpeedResponse: 0
   loopMovement: 0
