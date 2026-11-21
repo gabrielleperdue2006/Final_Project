@@ -449,7 +449,7 @@ MonoBehaviour:
   sunset: {fileID: 183852251}
   nighttime: {fileID: 851029199}
   nighttime2: {fileID: 430779605}
-  switchInterval: 20
+  switchInterval: 5
   daytimeTraffic:
     slowCars: 1
     averageCars: 1
