@@ -3086,11 +3086,12 @@ MonoBehaviour:
   carSpeed: 20
   acceleration: 10
   deceleration: 12
+  oppositeResponseStrength: 0.85
   minimumCarsInScene: 1
   maximumCarsInScene: 3
   minimumCarSpacing: 45
   minimumSpawnDelay: 2
-  maximumSpawnDelay: 5
+  maximumSpawnDelay: 8
   warningIcon: {fileID: 1909475502}
   warningTime: 1
   warningBlinkInterval: 0.08
