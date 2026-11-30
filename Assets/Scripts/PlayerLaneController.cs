@@ -59,6 +59,11 @@ public sealed class PlayerLaneController : MonoBehaviour
     private int averageCarsLayer;
     private int playerCarLayer;
     private int collisionLaneState = int.MinValue;
+    private bool speedRecoveryActive;
+    private bool holdingDefaultSpeed;
+    private float crashHoldDuration = 3f;
+    private float defaultSpeedHoldRemaining;
+    private Coroutine hideBoomRoutine;
 
     public float CurrentSpeed { get; private set; }
     public bool MovementLocked => movementLocked;
@@ -118,26 +123,72 @@ public sealed class PlayerLaneController : MonoBehaviour
             return;
         }
 
-        movementLocked = true;
-        CurrentSpeed = 0f;
+        ShowBoom(other);
 
-        if (boomEffect != null)
+        HeartTracker hearts = FindFirstObjectByType<HeartTracker>();
+        bool heartsRemain = hearts != null && hearts.LoseHeart();
+
+        if (!heartsRemain)
         {
-            Collider2D playerCollider = GetComponent<Collider2D>();
-            Vector3 playerCenter = playerCollider != null
-                ? playerCollider.bounds.center
-                : transform.position;
-            Vector3 collisionCenter =
-                (playerCenter + (Vector3)other.bounds.center) * 0.5f;
-            collisionCenter.z = boomEffect.transform.position.z;
-
-            boomEffect.gameObject.SetActive(true);
-            boomEffect.transform.position = collisionCenter;
-            boomEffect.enabled = true;
+            movementLocked = true;
+            CurrentSpeed = 0f;
+            FreezeGameMovement();
+            StartCoroutine(LoadLoseSceneAfterDelay());
+            return;
         }
 
-        FreezeGameMovement();
-        StartCoroutine(LoadLoseSceneAfterDelay());
+        BeginCrashSlowdown(hearts.DefaultSpeedHold);
+
+        if (hideBoomRoutine != null)
+        {
+            StopCoroutine(hideBoomRoutine);
+        }
+
+        hideBoomRoutine = StartCoroutine(HideBoomAfterDelay());
+    }
+
+    /// <summary>
+    /// Slows the car back to its normal speed, then holds that speed so the
+    /// player cannot speed up again until the hold ends.
+    /// </summary>
+    public void BeginCrashSlowdown(float holdSeconds)
+    {
+        crashHoldDuration = Mathf.Max(0f, holdSeconds);
+        speedRecoveryActive = true;
+        holdingDefaultSpeed = false;
+        defaultSpeedHoldRemaining = crashHoldDuration;
+    }
+
+    private void ShowBoom(Collider2D other)
+    {
+        if (boomEffect == null)
+        {
+            return;
+        }
+
+        Collider2D playerCollider = GetComponent<Collider2D>();
+        Vector3 playerCenter = playerCollider != null
+            ? playerCollider.bounds.center
+            : transform.position;
+        Vector3 collisionCenter =
+            (playerCenter + (Vector3)other.bounds.center) * 0.5f;
+        collisionCenter.z = boomEffect.transform.position.z;
+
+        boomEffect.gameObject.SetActive(true);
+        boomEffect.transform.position = collisionCenter;
+        boomEffect.enabled = true;
+    }
+
+    private IEnumerator HideBoomAfterDelay()
+    {
+        yield return new WaitForSeconds(0.45f);
+
+        if (boomEffect != null && !movementLocked)
+        {
+            boomEffect.enabled = false;
+        }
+
+        hideBoomRoutine = null;
     }
 
     private IEnumerator LoadLoseSceneAfterDelay()
@@ -301,6 +352,12 @@ public sealed class PlayerLaneController : MonoBehaviour
 
     private void ReadSpeedInput()
     {
+        if (speedRecoveryActive)
+        {
+            ApplyCrashSpeedLimit();
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         float targetSpeed = defaultSpeed;
 
@@ -326,6 +383,35 @@ public sealed class PlayerLaneController : MonoBehaviour
             CurrentSpeed,
             targetSpeed,
             speedChangeRate * Time.deltaTime);
+    }
+
+    private void ApplyCrashSpeedLimit()
+    {
+        if (CurrentSpeed > defaultSpeed)
+        {
+            holdingDefaultSpeed = false;
+            CurrentSpeed = Mathf.MoveTowards(
+                CurrentSpeed,
+                defaultSpeed,
+                deceleration * Time.deltaTime);
+            return;
+        }
+
+        CurrentSpeed = defaultSpeed;
+
+        if (!holdingDefaultSpeed)
+        {
+            holdingDefaultSpeed = true;
+            defaultSpeedHoldRemaining = crashHoldDuration;
+        }
+
+        defaultSpeedHoldRemaining -= Time.deltaTime;
+
+        if (defaultSpeedHoldRemaining <= 0f)
+        {
+            speedRecoveryActive = false;
+            holdingDefaultSpeed = false;
+        }
     }
 
     private void MovePlayer()
