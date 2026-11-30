@@ -3659,9 +3659,9 @@ MonoBehaviour:
   deceleration: 12
   oppositeResponseStrength: 0.85
   minimumCarsInScene: 1
-  maximumCarsInScene: 3
-  minimumCarSpacing: 45
-  minimumSpawnDelay: 2
+  maximumCarsInScene: 2
+  minimumCarSpacing: 60
+  minimumSpawnDelay: 4
   maximumSpawnDelay: 8
   warningIcon: {fileID: 1909475502}
   warningTime: 1
