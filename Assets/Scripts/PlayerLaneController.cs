@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 
 /// <summary>
@@ -42,6 +43,8 @@ public sealed class PlayerLaneController : MonoBehaviour
     [Header("Crash")]
     [Tooltip("Boom sprite shown after the player collides with a traffic car.")]
     [SerializeField] private SpriteRenderer boomEffect;
+
+    private const string LoseSceneName = "Lose";
 
     private int currentLane;
     private float fixedX;
@@ -129,6 +132,7 @@ public sealed class PlayerLaneController : MonoBehaviour
         }
 
         FreezeGameMovement();
+        SceneManager.LoadScene(LoseSceneName);
     }
 
     private void ConfigureCollision()
