@@ -12,24 +12,21 @@ using UnityEngine.Serialization;
 public sealed class PlayerLaneController : MonoBehaviour
 {
     [FormerlySerializedAs("horizontalSpeed")]
-    [Tooltip("Driving speed the player starts at.")]
+    [Tooltip("Driving speed used while neither speed arrow is held.")]
     [Min(0f)] public float defaultSpeed = 3f;
 
-    [Tooltip("Fastest driving speed. Holding the Right Arrow speeds up toward this.")]
+    [Tooltip("Driving speed used while the Right Arrow is held.")]
     [Min(0f)] public float boostedSpeed = 6f;
 
-    [Tooltip("Slowest driving speed. Left Arrow clicks step down to this.")]
+    [Tooltip("Driving speed used while the Left Arrow is held.")]
     [Min(0f)] public float slowedSpeed = 1.5f;
 
     [Header("Speed Change")]
-    [Tooltip("How quickly the player speeds up while the Right Arrow is held.")]
+    [Tooltip("How quickly the player speeds up toward a faster target speed.")]
     [Min(0f)] public float acceleration = 3.5f;
 
     [Tooltip("How quickly the player slows down toward a slower target speed.")]
     [Min(0f)] public float deceleration = 4.5f;
-
-    [Tooltip("Left Arrow clicks needed to slow from the fastest speed to the slowest.")]
-    [Min(1)] public int slowdownClicks = 10;
 
     [Tooltip("How quickly the player moves between lanes.")]
     public float laneChangeSpeed = 8f;
@@ -305,32 +302,30 @@ public sealed class PlayerLaneController : MonoBehaviour
     private void ReadSpeedInput()
     {
         Keyboard keyboard = Keyboard.current;
+        float targetSpeed = defaultSpeed;
 
-        if (keyboard == null)
+        if (keyboard != null)
         {
-            return;
+            if (keyboard.rightArrowKey.isPressed)
+            {
+                targetSpeed = boostedSpeed;
+            }
+            else if (keyboard.leftArrowKey.isPressed)
+            {
+                targetSpeed = slowedSpeed;
+            }
         }
 
-        if (keyboard.rightArrowKey.isPressed)
-        {
-            CurrentSpeed = Mathf.MoveTowards(
-                CurrentSpeed,
-                Mathf.Max(boostedSpeed, slowedSpeed),
-                acceleration * Time.deltaTime);
-            return;
-        }
+        // Use acceleration whenever climbing toward a higher target so boost
+        // ramps feel gradual; deceleration only when dropping speed.
+        float speedChangeRate = targetSpeed >= CurrentSpeed
+            ? acceleration
+            : deceleration;
 
-        if (!keyboard.leftArrowKey.wasPressedThisFrame)
-        {
-            return;
-        }
-
-        float speedSpan = Mathf.Max(0f, boostedSpeed - slowedSpeed);
-        float step = speedSpan / Mathf.Max(1, slowdownClicks);
-        float nextSpeed = CurrentSpeed - step;
-        CurrentSpeed = nextSpeed <= slowedSpeed + 0.001f
-            ? slowedSpeed
-            : nextSpeed;
+        CurrentSpeed = Mathf.MoveTowards(
+            CurrentSpeed,
+            targetSpeed,
+            speedChangeRate * Time.deltaTime);
     }
 
     private void MovePlayer()
