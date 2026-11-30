@@ -2230,7 +2230,7 @@ RectTransform:
   m_GameObject: {fileID: 1096249187}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1341845295}
@@ -3719,10 +3719,10 @@ MonoBehaviour:
   trafficLayerName: SlowCars
   canSpawn: 1
   minimumCarsInScene: 1
-  maximumCarsInScene: 3
-  minimumCarSpacing: 45
-  minimumSpawnDelay: 1
-  maximumSpawnDelay: 3
+  maximumCarsInScene: 2
+  minimumCarSpacing: 60
+  minimumSpawnDelay: 3
+  maximumSpawnDelay: 7
   warningIcon: {fileID: 0}
   warningTime: 1
 --- !u!1 &1909475500
