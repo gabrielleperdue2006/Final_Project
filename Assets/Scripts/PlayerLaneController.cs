@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -43,6 +44,9 @@ public sealed class PlayerLaneController : MonoBehaviour
     [Header("Crash")]
     [Tooltip("Boom sprite shown after the player collides with a traffic car.")]
     [SerializeField] private SpriteRenderer boomEffect;
+
+    [Tooltip("Seconds the boom image stays on screen before the Lose scene loads.")]
+    [Min(0f)] public float loseSceneDelay = 1f;
 
     private const string LoseSceneName = "Lose";
 
@@ -127,11 +131,25 @@ public sealed class PlayerLaneController : MonoBehaviour
                 (playerCenter + (Vector3)other.bounds.center) * 0.5f;
             collisionCenter.z = boomEffect.transform.position.z;
 
+            boomEffect.gameObject.SetActive(true);
             boomEffect.transform.position = collisionCenter;
             boomEffect.enabled = true;
         }
 
         FreezeGameMovement();
+        StartCoroutine(LoadLoseSceneAfterDelay());
+    }
+
+    private IEnumerator LoadLoseSceneAfterDelay()
+    {
+        float elapsed = 0f;
+
+        while (elapsed < loseSceneDelay)
+        {
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
         SceneManager.LoadScene(LoseSceneName);
     }
 
