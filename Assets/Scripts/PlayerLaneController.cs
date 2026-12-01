@@ -28,19 +28,6 @@ public sealed class PlayerLaneController : MonoBehaviour
     [Tooltip("How quickly the player slows down toward a slower target speed.")]
     [Min(0f)] public float deceleration = 4.5f;
 
-    [Header("Ride Behind")]
-    [Tooltip("Left Arrow presses required to tuck behind the car ahead.")]
-    [Min(1)] public int clicksToRideBehind = 5;
-
-    [Tooltip("Empty space kept between the player and the car ahead.")]
-    [Min(0f)] public float behindGap = 0.3f;
-
-    [Tooltip("How quickly the player slides into the space behind the lead car.")]
-    [Min(0f)] public float behindMoveSpeed = 8f;
-
-    [Tooltip("How close a car must be to a lane center to count as being in that lane.")]
-    [Min(0f)] public float laneMatchTolerance = 0.85f;
-
     [Tooltip("How quickly the player moves between lanes.")]
     public float laneChangeSpeed = 8f;
 
@@ -77,11 +64,6 @@ public sealed class PlayerLaneController : MonoBehaviour
     private float crashHoldDuration = 3f;
     private float defaultSpeedHoldRemaining;
     private Coroutine hideBoomRoutine;
-    private int leftClickCount;
-    private bool ridingBehind;
-    private bool returningToAnchor;
-    private LoopingCar leadCar;
-    private float lastLeadX;
 
     public float CurrentSpeed { get; private set; }
     public bool MovementLocked => movementLocked;
@@ -130,23 +112,6 @@ public sealed class PlayerLaneController : MonoBehaviour
         ReadLaneInput();
         ReadSpeedInput();
         MovePlayer();
-    }
-
-    private void LateUpdate()
-    {
-        if (movementLocked || !ridingBehind || !IsLeadCarValid())
-        {
-            return;
-        }
-
-        if (LeadCarJumped())
-        {
-            StopRidingBehind();
-            return;
-        }
-
-        KeepBehindLeadCar();
-        lastLeadX = leadCar.transform.position.x;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -387,51 +352,13 @@ public sealed class PlayerLaneController : MonoBehaviour
 
     private void ReadSpeedInput()
     {
-        Keyboard keyboard = Keyboard.current;
-
-        if (keyboard != null && keyboard.rightArrowKey.wasPressedThisFrame)
-        {
-            leftClickCount = 0;
-
-            if (ridingBehind)
-            {
-                StopRidingBehind();
-            }
-        }
-
-        if (keyboard != null && keyboard.leftArrowKey.wasPressedThisFrame)
-        {
-            leftClickCount++;
-
-            if (leftClickCount >= Mathf.Max(1, clicksToRideBehind))
-            {
-                leftClickCount = 0;
-                TryStartRidingBehind();
-            }
-        }
-
-        if (ridingBehind)
-        {
-            if (!IsLeadCarValid() || LeadCarJumped())
-            {
-                StopRidingBehind();
-            }
-            else
-            {
-                CurrentSpeed = Mathf.MoveTowards(
-                    CurrentSpeed,
-                    slowedSpeed,
-                    deceleration * Time.deltaTime);
-                return;
-            }
-        }
-
         if (speedRecoveryActive)
         {
             ApplyCrashSpeedLimit();
             return;
         }
 
+        Keyboard keyboard = Keyboard.current;
         float targetSpeed = defaultSpeed;
 
         if (keyboard != null)
@@ -490,7 +417,7 @@ public sealed class PlayerLaneController : MonoBehaviour
     private void MovePlayer()
     {
         Vector3 position = transform.position;
-        position.x = GetDesiredPlayerX();
+        position.x = fixedX;
 
         if (laneYPositions != null && laneYPositions.Length > 0)
         {
@@ -515,205 +442,6 @@ public sealed class PlayerLaneController : MonoBehaviour
         }
 
         transform.position = position;
-    }
-
-    private void TryStartRidingBehind()
-    {
-        LoopingCar carAhead = FindCarAhead();
-
-        if (carAhead == null)
-        {
-            return;
-        }
-
-        leadCar = carAhead;
-        lastLeadX = carAhead.transform.position.x;
-        ridingBehind = true;
-        returningToAnchor = false;
-        speedRecoveryActive = false;
-        holdingDefaultSpeed = false;
-    }
-
-    private void StopRidingBehind()
-    {
-        ridingBehind = false;
-        returningToAnchor = true;
-    }
-
-    private float GetDesiredPlayerX()
-    {
-        if (ridingBehind && IsLeadCarValid() && !LeadCarJumped())
-        {
-            lastLeadX = leadCar.transform.position.x;
-            float safeX = GetBehindX(leadCar);
-            float nextX = Mathf.MoveTowards(
-                transform.position.x,
-                safeX,
-                behindMoveSpeed * Time.deltaTime);
-            return Mathf.Min(nextX, safeX);
-        }
-
-        if (returningToAnchor)
-        {
-            float desiredX = fixedX;
-
-            if (IsLeadCarValid() && !LeadCarJumped())
-            {
-                lastLeadX = leadCar.transform.position.x;
-                float safeX = GetBehindX(leadCar);
-
-                if (fixedX > safeX)
-                {
-                    desiredX = safeX;
-                }
-            }
-
-            float nextX = Mathf.MoveTowards(
-                transform.position.x,
-                desiredX,
-                behindMoveSpeed * Time.deltaTime);
-
-            if (Mathf.Approximately(nextX, fixedX))
-            {
-                returningToAnchor = false;
-                leadCar = null;
-            }
-
-            return nextX;
-        }
-
-        return fixedX;
-    }
-
-    private void KeepBehindLeadCar()
-    {
-        float safeX = GetBehindX(leadCar);
-
-        if (transform.position.x <= safeX)
-        {
-            return;
-        }
-
-        Vector3 position = transform.position;
-        position.x = safeX;
-        transform.position = position;
-    }
-
-    private float GetBehindX(LoopingCar car)
-    {
-        float playerRightOffset = GetPlayerRightEdge() - transform.position.x;
-        float leadLeftEdge = GetCarLeftEdge(car);
-        return leadLeftEdge - behindGap - playerRightOffset;
-    }
-
-    private LoopingCar FindCarAhead()
-    {
-        if (laneYPositions == null ||
-            laneYPositions.Length == 0 ||
-            currentLane < 0 ||
-            currentLane >= laneYPositions.Length)
-        {
-            return null;
-        }
-
-        float laneY = laneYPositions[currentLane];
-        float playerX = transform.position.x;
-        LoopingCar nearestCar = null;
-        float nearestDistance = float.PositiveInfinity;
-        LoopingCar[] cars = FindObjectsByType<LoopingCar>(FindObjectsSortMode.None);
-
-        for (int i = 0; i < cars.Length; i++)
-        {
-            LoopingCar car = cars[i];
-
-            if (!IsTrafficCar(car) ||
-                Mathf.Abs(car.transform.position.y - laneY) > laneMatchTolerance)
-            {
-                continue;
-            }
-
-            float distance = car.transform.position.x - playerX;
-
-            if (distance < -0.05f || distance >= nearestDistance)
-            {
-                continue;
-            }
-
-            nearestDistance = distance;
-            nearestCar = car;
-        }
-
-        return nearestCar;
-    }
-
-    private static bool IsTrafficCar(LoopingCar car)
-    {
-        if (car == null || !car.gameObject.activeInHierarchy)
-        {
-            return false;
-        }
-
-        Collider2D carCollider = car.GetComponent<Collider2D>();
-
-        if (carCollider == null || !carCollider.enabled)
-        {
-            return false;
-        }
-
-        Transform parent = car.transform;
-
-        while (parent != null)
-        {
-            if (parent.name == "Car Templates")
-            {
-                return false;
-            }
-
-            parent = parent.parent;
-        }
-
-        return true;
-    }
-
-    private bool IsLeadCarValid()
-    {
-        return IsTrafficCar(leadCar);
-    }
-
-    private bool LeadCarJumped()
-    {
-        return leadCar != null &&
-               Mathf.Abs(leadCar.transform.position.x - lastLeadX) > 6f;
-    }
-
-    private float GetPlayerRightEdge()
-    {
-        Collider2D playerCollider = GetComponent<Collider2D>();
-
-        if (playerCollider != null)
-        {
-            return playerCollider.bounds.max.x;
-        }
-
-        Renderer playerRenderer = GetComponent<Renderer>();
-        return playerRenderer != null
-            ? playerRenderer.bounds.max.x
-            : transform.position.x;
-    }
-
-    private static float GetCarLeftEdge(LoopingCar car)
-    {
-        Collider2D carCollider = car.GetComponent<Collider2D>();
-
-        if (carCollider != null)
-        {
-            return carCollider.bounds.min.x;
-        }
-
-        Renderer carRenderer = car.GetComponent<Renderer>();
-        return carRenderer != null
-            ? carRenderer.bounds.min.x
-            : car.transform.position.x;
     }
 
     private bool IsAtCurrentLane()
